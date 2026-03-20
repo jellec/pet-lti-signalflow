@@ -1,0 +1,30 @@
+name: Deploy naar NAS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    labels: [nas]
+
+    steps:
+      - name: Pull laatste versie
+        run: |
+          cd /volume1/docker/stack-9-pet-lti
+          git pull origin main
+
+      - name: Herstart app container
+        run: |
+          docker restart pet-lti-app
+
+      - name: Wacht tot container gezond is
+        run: |
+          sleep 5
+          docker inspect --format='{{.State.Status}}' pet-lti-app
+
+      - name: Healthcheck
+        run: |
+          curl -f http://192.168.10.25:3000/health || exit 1
