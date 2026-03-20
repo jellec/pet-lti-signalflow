@@ -133,9 +133,15 @@
   .slot.wrong    .comp { background: var(--red-bg);   border-color: rgba(163,45,45,.3); }
   .slot.break-pt .comp { background: var(--amber-bg); border-color: rgba(133,79,11,.3); }
 
-  .arrow-gap { display: flex; justify-content: center; align-items: center; height: 16px; font-size: 16px; color: var(--hint); transition: color .2s; }
-  .arrow-gap.correct { color: var(--green); }
-  .arrow-gap.wrong   { color: var(--red); }
+  .arrow-gap {
+    display: flex; justify-content: center; align-items: center;
+    height: 28px; margin: -2px 10px; border-radius: 4px;
+    transition: background .2s, color .2s;
+    color: var(--border2); position: relative;
+  }
+  .arrow-gap svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .arrow-gap.correct { color: var(--green); background: var(--green-bg); }
+  .arrow-gap.wrong   { color: var(--red);   background: var(--red-bg); }
 
   /* ── Pool (right column) ── */
   .pool {
@@ -454,7 +460,7 @@ function renderChain() {
       const arr = document.createElement('div');
       arr.className = 'arrow-gap';
       arr.dataset.arrow = i - 1; // arrow index = index of slot before it
-      arr.textContent = '↓';
+      arr.innerHTML = '<svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="18"/><polyline points="6 13 12 19 18 13"/></svg>';
       chain.appendChild(arr);
     }
 
