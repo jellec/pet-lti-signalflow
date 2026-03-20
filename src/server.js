@@ -11,6 +11,7 @@ const LTI_KEY        = process.env.LTI_KEY        || 'pet-lti-key';
 const LTI_SECRET     = process.env.LTI_SECRET     || 'pet-lti-secret';
 const MONGODB_URI    = process.env.MONGODB_URI     || 'mongodb://localhost:27017/pet-lti';
 const PORT           = process.env.PORT            || 3000;
+const TEST_MODE      = process.env.TEST_MODE       === 'true';
 
 // ─── MongoDB schemas ──────────────────────────────────────────────────────────
 mongoose.connect(MONGODB_URI).then(() => console.log('✅ MongoDB verbonden')).catch(e => console.error('❌ MongoDB fout:', e));
@@ -330,9 +331,44 @@ app.get('/api/results', async (req, res) => {
   }
 });
 
+// ─── Testlogin (alleen als TEST_MODE=true in .env) ────────────────────────────
+// Gebruik: /testlogin?role=instructor  of  /testlogin?role=student
+// Nooit inschakelen op productie — zet TEST_MODE=false in .env
+app.get('/testlogin', (req, res) => {
+  if (!TEST_MODE) {
+    return res.status(403).send('Testmodus is niet ingeschakeld. Zet TEST_MODE=true in .env.');
+  }
+  const role         = req.query.role === 'student' ? 'student' : 'instructor';
+  const isInstructor = role === 'instructor';
+  const sessionData  = Buffer.from(JSON.stringify({
+    userId:       `test-${role}`,
+    userName:     isInstructor ? 'Test Docent' : 'Test Student',
+    roles:        isInstructor ? 'Instructor' : 'Learner',
+    courseId:     'test-course',
+    assignId:     'test-assignment',
+    outcomeUrl:   '',
+    sourcedid:    '',
+    isInstructor,
+  })).toString('base64');
+
+  const targetPage = isInstructor ? 'admin.html' : 'tool.html';
+  const name       = isInstructor ? 'Test Docent' : 'Test Student';
+
+  res.send(`<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8">
+<script>
+  sessionStorage.setItem('lti_session', '${sessionData}');
+  window.location.href = '/${targetPage}?name=${encodeURIComponent(name)}';
+</script>
+</head>
+<body>Testmodus — laden…</body>
+</html>`);
+});
+
 // ─── Healthcheck ──────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', version: '2.0.0', lti: '1.1', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', version: '2.0.0', lti: '1.1', testMode: TEST_MODE, timestamp: new Date().toISOString() });
 });
 
 // ─── Start ────────────────────────────────────────────────────────────────────
