@@ -7,8 +7,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: self-hosted
-    labels: [nas]
+    runs-on: [self-hosted, nas]
 
     steps:
       - name: Pull laatste versie
