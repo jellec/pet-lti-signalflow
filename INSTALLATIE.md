@@ -36,28 +36,30 @@ cp .env.example .env
 ```
 
 Vul `.env` in:
-```
+```env
 APP_URL=https://pet-lti.fjhome.eu
-LTI_KEY=<willekeurige string 1>
-LTI_ENCRYPTION_KEY=<willekeurige string 2>
+LTI_KEY=<willekeurige string>
+LTI_SECRET=<willekeurige string>
+MONGODB_URI=mongodb://pet-lti-mongo:27017/pet-lti
+PORT=3000
+NODE_ENV=production
+TEST_MODE=false
 ```
 
 Willekeurige strings genereren via SSH:
 ```bash
 cat /proc/sys/kernel/random/uuid | tr -d '-'
-# twee keer uitvoeren voor twee verschillende sleutels
+# twee keer uitvoeren voor LTI_KEY en LTI_SECRET
 ```
 
 ---
 
-## Stap 3 — Deployen via Portainer
+## Stap 3 — Deployen via ugreen Docker UI
 
-1. Ga naar https://portainer.local.fjhome.eu
-2. Stacks → + Add stack
-3. Naam: stack-8-pet-lti
-4. Plak de inhoud van docker-compose.yml
-5. Voeg environment variabelen toe: APP_URL, LTI_KEY, LTI_ENCRYPTION_KEY
-6. Deploy the stack
+1. Open de Docker UI op het NAS
+2. Voeg een nieuwe stack toe met de inhoud van `docker-compose.yml`
+3. Naam: `stack-8-pet-lti`
+4. Start de stack
 
 ---
 
@@ -88,65 +90,75 @@ In Cloudflare Zero Trust → Tunnels → ugreen-fjhome → Edit → Public Hostn
 | Type      | HTTP                    |
 | URL       | nginx-proxy-manager:80  |
 
-Zelfde patroon als immich.fjhome.eu.
-
 ---
 
-## Stap 6 — Pi-hole (lokale toegang, optioneel)
+## Stap 6 — Canvas koppelen (LTI 1.1)
 
-Local DNS → DNS Records: pet-lti.local.fjhome.eu → 192.168.10.25
-En extra proxy host in NPM met mkcert wildcard cert.
+Cursus → Settings → Apps → + App → Manual entry:
+
+| Veld              | Waarde                              |
+|-------------------|-------------------------------------|
+| Name              | Audio Workflow PET                  |
+| Consumer key      | waarde van LTI_KEY in .env          |
+| Shared secret     | waarde van LTI_SECRET in .env       |
+| Launch URL        | https://pet-lti.fjhome.eu/launch    |
+| Domain            | pet-lti.fjhome.eu                   |
+
+Custom fields toevoegen (optioneel):
+```
+custom_scenario_id=<id van een specifieke opdracht>
+```
 
 ---
 
 ## Stap 7 — Testen
 
-https://pet-lti.fjhome.eu/health        → {"status":"ok",...}
-https://pet-lti.fjhome.eu/tool.html     → drag-and-drop in demo-modus
+```
+https://pet-lti.fjhome.eu/health           → {"status":"ok",...}
+http://192.168.10.25:3000/testlogin?role=instructor  → docentenpaneel (TEST_MODE=true vereist)
+http://192.168.10.25:3000/testlogin?role=student     → studentenview  (TEST_MODE=true vereist)
+```
 
 ---
 
-## Stap 8 — Canvas koppelen
+## Update uitrollen
 
-Admin → Developer Keys → + Developer Key → LTI Key:
-
-| Veld                              | Waarde                              |
-|-----------------------------------|-------------------------------------|
-| Key name                          | Audio Workflow Tool                 |
-| Redirect URIs                     | https://pet-lti.fjhome.eu/          |
-| Target Link URI                   | https://pet-lti.fjhome.eu/          |
-| OpenID Connect Initiation URL     | https://pet-lti.fjhome.eu/login     |
-| JWK Method                        | Public JWK URL                      |
-| Public JWK URL                    | https://pet-lti.fjhome.eu/keys      |
-
-LTI Advantage Services: alle drie de gradebook-opties aanzetten.
-Noteer de Client ID.
-
-Cursus → Settings → Apps → + App → By Client ID → voer Client ID in.
+```bash
+# Op NAS via SSH
+cd /volume1/docker/stack-8-pet-lti
+git pull
+docker restart pet-lti-app
+```
 
 ---
 
 ## Troubleshooting
 
-Container start niet:
-  docker logs pet-lti-app
+**Container start niet:**
+```bash
+docker logs pet-lti-app
+```
 
-NPM kan app niet bereiken:
-  Controleer of pet-lti-app op het 'intern' netwerk zit (Portainer → Containers → Networks)
+**NPM kan app niet bereiken:**
+Controleer of `pet-lti-app` op het `intern` netwerk zit (Docker UI → Containers → Networks)
 
-Cloudflare geeft 502:
-  Wacht ~20s voor MongoDB healthcheck klaar is
+**Cloudflare geeft 502:**
+Wacht ~20s voor MongoDB healthcheck klaar is
 
-Canvas geeft "Invalid LTI launch":
-  Controleer alle URLs exact — APP_URL moet https://pet-lti.fjhome.eu zijn
+**Canvas geeft "Invalid LTI launch":**
+Controleer alle URLs exact — APP_URL moet `https://pet-lti.fjhome.eu` zijn (geen trailing slash)
 
 ---
 
 ## Backup
 
 Voeg toe aan je bestaande backup:
-  /volume1/docker/stack-8-pet-lti/.env
-  /volume1/docker/stack-8-pet-lti/mongo-data/
+```
+/volume1/docker/stack-8-pet-lti/.env
+/volume1/docker/stack-8-pet-lti/mongo-data/
+```
 
 MongoDB dump:
-  docker exec pet-lti-mongo mongodump --db pet-lti --out /data/backup
+```bash
+docker exec pet-lti-mongo mongodump --db pet-lti --out /data/backup
+```
