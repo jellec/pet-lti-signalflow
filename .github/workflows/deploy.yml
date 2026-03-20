@@ -22,8 +22,11 @@ jobs:
                     $GITHUB_WORKSPACE/ \
                     /volume1/docker/stack-9-pet-lti/
 
-      - name: Herstel bestandseigenaar
-        run: chown -R 1000:10 /volume1/docker/stack-9-pet-lti
+      - name: Herstel bestandseigenaar (niet mongo-data)
+        run: |
+          chown -R 1000:10 /volume1/docker/stack-9-pet-lti/src
+          chown -R 1000:10 /volume1/docker/stack-9-pet-lti/public
+          chown -R 1000:10 /volume1/docker/stack-9-pet-lti/scenarios
 
       - name: Herstart app container
         run: docker restart pet-lti-app
