@@ -133,7 +133,9 @@
   .slot.wrong    .comp { background: var(--red-bg);   border-color: rgba(163,45,45,.3); }
   .slot.break-pt .comp { background: var(--amber-bg); border-color: rgba(133,79,11,.3); }
 
-  .arrow-gap { display: flex; justify-content: center; align-items: center; height: 12px; color: var(--hint); font-size: 13px; }
+  .arrow-gap { display: flex; justify-content: center; align-items: center; height: 16px; font-size: 16px; color: var(--hint); transition: color .2s; }
+  .arrow-gap.correct { color: var(--green); }
+  .arrow-gap.wrong   { color: var(--red); }
 
   /* ── Pool (right column) ── */
   .pool {
@@ -451,6 +453,7 @@ function renderChain() {
     if (i > 0) {
       const arr = document.createElement('div');
       arr.className = 'arrow-gap';
+      arr.dataset.arrow = i - 1; // arrow index = index of slot before it
       arr.textContent = '↓';
       chain.appendChild(arr);
     }
@@ -590,6 +593,7 @@ function onDrop(e, target) {
   if (ss) ss.textContent = '';
   submitted = false;
   document.querySelectorAll('.slot').forEach(s => s.classList.remove('correct','wrong','break-pt'));
+  document.querySelectorAll('.arrow-gap').forEach(a => a.classList.remove('correct','wrong'));
 
   // Update warning bar
   updateWarningBar();
@@ -619,7 +623,8 @@ function computeScore(s) {
   const n = correctRequired.length;
 
   let base = 0, maxBase = 0, allRequiredCorrect = false;
-  const slotClasses = new Array(slots.length).fill('');
+  const slotClasses  = new Array(slots.length).fill('');
+  const arrowClasses = new Array(Math.max(0, slots.length - 1)).fill('');
 
   switch (scoring.mode) {
 
@@ -653,13 +658,14 @@ function computeScore(s) {
       allRequiredCorrect = correctConnCount === maxConn && studentRequired.length === n;
       base = correctConnCount * ppc + (allRequiredCorrect ? connBonus : 0);
 
-      s.correctOrder.forEach((cid, si) => {
-        if (slotIsOptional(s, si) || !slots[si]) return;
-        const ri        = studentRequired.indexOf(slots[si].id);
-        const leftConn  = ri > 0 ? correctPairs.has(studentRequired[ri - 1] + '→' + studentRequired[ri]) : true;
-        const rightConn = ri < studentRequired.length - 1 ? correctPairs.has(studentRequired[ri] + '→' + studentRequired[ri + 1]) : true;
-        slotClasses[si] = (leftConn && rightConn) ? 'correct' : 'wrong';
-      });
+      // Colour arrows between slots (connections mode: arrows not slots)
+      for (let si = 0; si < slots.length - 1; si++) {
+        const a = slots[si];
+        const b = slots[si + 1];
+        if (a && b && !slotIsOptional(s, si) && !slotIsOptional(s, si + 1)) {
+          arrowClasses[si] = correctPairs.has(a.id + '→' + b.id) ? 'correct' : 'wrong';
+        }
+      }
       break;
     }
 
@@ -701,12 +707,11 @@ function computeScore(s) {
       allRequiredCorrect = count === n && studentRequired.length === n;
       base = count * pps + (allRequiredCorrect ? fsbonus : 0);
 
+      // Colour: green up to first break, everything after is red (no amber)
       let reqIdx = 0;
       s.correctOrder.forEach((cid, si) => {
         if (slotIsOptional(s, si) || !slots[si]) return;
-        if      (reqIdx < count)                slotClasses[si] = 'correct';
-        else if (reqIdx === count && !allRequiredCorrect) slotClasses[si] = 'break-pt';
-        else                                    slotClasses[si] = 'wrong';
+        slotClasses[si] = reqIdx < count ? 'correct' : 'wrong';
         reqIdx++;
       });
       break;
@@ -737,7 +742,7 @@ function computeScore(s) {
     .filter(c => c.isOptional)
     .reduce((sum, c) => sum + (c.optionalBonus || 0), 0);
 
-  return { base, maxBase, optBonus, totalScore: base + optBonus, totalMax, allRequiredCorrect, slotClasses, studentRequired, correctRequired };
+  return { base, maxBase, optBonus, totalScore: base + optBonus, totalMax, allRequiredCorrect, slotClasses, arrowClasses, studentRequired, correctRequired };
 }
 
 // ── Oefenmode: controleer antwoord ────────────────────────────────────────────
@@ -751,15 +756,23 @@ function checkAnswer() {
   }
 
   const result = computeScore(s);
-  const { totalScore, totalMax, allRequiredCorrect, slotClasses, optBonus } = result;
+  const { totalScore, totalMax, allRequiredCorrect, slotClasses, arrowClasses, optBonus } = result;
+  const showFeedback = s.scoring?.showFeedback !== false; // default true
   const scoring = s.scoring || {};
   const pct     = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
 
-  // Kleur slots
-  document.querySelectorAll('.slot').forEach((el, i) => {
-    el.classList.remove('correct','wrong','break-pt');
-    if (slotClasses[i]) el.classList.add(slotClasses[i]);
-  });
+  // Kleur slots en pijlen (oefenmode: altijd; toetsmode: alleen als showFeedback)
+  if (!isExamMode || showFeedback) {
+    document.querySelectorAll('.slot').forEach((el, i) => {
+      el.classList.remove('correct','wrong','break-pt');
+      if (slotClasses[i]) el.classList.add(slotClasses[i]);
+    });
+    document.querySelectorAll('.arrow-gap').forEach((el) => {
+      const idx = parseInt(el.dataset.arrow);
+      el.classList.remove('correct','wrong');
+      if (!isNaN(idx) && arrowClasses[idx]) el.classList.add(arrowClasses[idx]);
+    });
+  }
 
   // Segmenten
   const studentIds = slots.map(c => c?.id);
@@ -838,8 +851,22 @@ function submitAnswer() {
   const result     = computeScore(s);
   const studentIds = slots.map(c => c?.id);
 
-  // In toetsmode: geen slot-kleuring, geen uitgebreide feedback
+  const { slotClasses: sc, arrowClasses: ac } = computeScore(s);
+  const showFeedback = s.scoring?.showFeedback !== false;
+
+  // In toetsmode: kleuring alleen als showFeedback aan staat
   submitted = true;
+  if (showFeedback) {
+    document.querySelectorAll('.slot').forEach((el, i) => {
+      el.classList.remove('correct','wrong','break-pt');
+      if (sc[i]) el.classList.add(sc[i]);
+    });
+    document.querySelectorAll('.arrow-gap').forEach((el) => {
+      const idx = parseInt(el.dataset.arrow);
+      el.classList.remove('correct','wrong');
+      if (!isNaN(idx) && ac[idx]) el.classList.add(ac[idx]);
+    });
+  }
 
   const fb = document.getElementById('feedback');
   fb.className = 'feedback perfect show';

@@ -299,6 +299,12 @@
             </div>
 
           </div>
+
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--text)">
+            <input type="checkbox" id="param-showFeedback" checked style="width:14px;height:14px;accent-color:var(--blue);cursor:pointer">
+            Foute onderdelen tonen aan student (ook in toetsmodus)
+          </label>
+
         </div>
 
         <div style="display:flex;gap:10px;margin-top:8px">
@@ -409,6 +415,10 @@ function renderScenarios() {
                   <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   Bewerken
                 </button>
+                <button onclick="duplicateScenario('${esc(s.id)}');closeMenus()">
+                  <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  Dupliceren
+                </button>
                 ${s.createdBy ? `<hr class="menu-divider"><button class="danger" onclick="deleteScenario('${esc(s.id)}');closeMenus()">
                   <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
                   Verwijderen
@@ -455,6 +465,31 @@ document.addEventListener('click', e => {
   if (_openMenu && !e.target.closest('.action-menu')) closeMenus();
 });
 
+async function duplicateScenario(id) {
+  const s = allScenarios.find(s => s.id === id);
+  if (!s) return;
+  try {
+    const copy = {
+      ...s,
+      title:    s.title + ' (kopie)',
+      session,
+    };
+    delete copy._id;
+    delete copy.id;
+    delete copy.createdAt;
+    const r = await fetch('/api/scenarios', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(copy),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Server fout');
+    loadScenarios();
+  } catch(e) {
+    alert('Kon niet dupliceren: ' + e.message);
+  }
+}
+
 async function deleteScenario(id) {
   if (!confirm('Weet je zeker dat je deze opdracht wilt verwijderen?')) return;
   try {
@@ -483,6 +518,7 @@ function getScoringParams() {
     blockBonus:          parseFloat(document.getElementById('param-blockBonus').value)          || 0,
     pointsFromStart:     parseFloat(document.getElementById('param-pointsFromStart').value)     || 1,
     fromStartBonus:      parseFloat(document.getElementById('param-fromStartBonus').value)      || 0,
+    showFeedback:        document.getElementById('param-showFeedback').checked,
   };
 }
 
@@ -682,6 +718,7 @@ function editScenario(id) {
     if (s.scoring.blockBonus          != null) document.getElementById('param-blockBonus').value          = s.scoring.blockBonus;
     if (s.scoring.pointsFromStart     != null) document.getElementById('param-pointsFromStart').value     = s.scoring.pointsFromStart;
     if (s.scoring.fromStartBonus      != null) document.getElementById('param-fromStartBonus').value      = s.scoring.fromStartBonus;
+    document.getElementById('param-showFeedback').checked = s.scoring.showFeedback !== false;
   }
 
   // Onderdelen
@@ -788,6 +825,7 @@ function resetForm() {
   document.getElementById('param-blockBonus').value          = 0;
   document.getElementById('param-pointsFromStart').value     = 1;
   document.getElementById('param-fromStartBonus').value      = 0;
+  document.getElementById('param-showFeedback').checked      = true;
   // Reset UI labels
   document.getElementById('formCardTitle').textContent     = 'Nieuwe opdracht aanmaken';
   document.getElementById('editingBadge').style.display    = 'none';
