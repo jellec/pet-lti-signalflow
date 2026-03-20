@@ -1,0 +1,55 @@
+version: '3.8'
+
+# STACK 8: PET-LTI in UGOS Ugreen
+
+networks:
+  intern:
+    external: true
+    name: intern
+  pet-lti-intern:
+    driver: bridge
+
+services:
+
+  pet-lti-app:
+    image: node:20-alpine
+    container_name: pet-lti-app
+    working_dir: /app
+    command: sh -c "npm install --omit=dev && node src/server.js"
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      APP_URL: ${APP_URL}
+      LTI_KEY: ${LTI_KEY}
+      LTI_SECRET: ${LTI_SECRET}
+      MONGODB_URI: mongodb://pet-lti-mongo:27017/pet-lti
+    depends_on:
+      pet-lti-mongo:
+        condition: service_healthy
+    volumes:
+      - /volume1/docker/stack-8-pet-lti:/app
+    networks:
+      - intern
+      - pet-lti-intern
+
+  pet-lti-mongo:
+    image: mongo:7
+    container_name: pet-lti-mongo
+    restart: unless-stopped
+    expose:
+      - "27017"
+    volumes:
+      - /volume1/docker/stack-8-pet-lti/mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - pet-lti-intern

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio Workflow — Docentenpaneel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f8f7f4; --surface: #fff; --border: #e2e0da; --border2: #c8c5be;
+    --text: #1a1a18; --muted: #6b6a65; --hint: #9e9c96;
+    --blue-bg: #e8f1fb; --blue: #185fa5;
+    --green-bg: #eaf3de; --green: #3b6d11;
+    --red-bg: #fcebeb; --red: #a32d2d;
+    --amber-bg: #faeeda; --amber: #854f0b;
+    --radius: 10px; --radius-sm: 6px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: system-ui,-apple-system,sans-serif; min-height: 100vh; }
+
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 28px; height: 28px; background: var(--text); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .logo svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+  .app-title { font-size: 15px; font-weight: 600; }
+  .role-badge { font-size: 11px; background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(133,79,11,.3); padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .user-badge { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; }
+
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface); padding: 0 24px; }
+  .tab { padding: 12px 20px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  .content { padding: 24px; max-width: 900px; margin: 0 auto; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 20px; }
+  .card-head { padding: 16px 20px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .card-body { padding: 20px; }
+
+  /* Form styles */
+  .form-row { margin-bottom: 16px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  input[type=text], textarea {
+    width: 100%; padding: 9px 12px; font-size: 13px;
+    border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); outline: none;
+    transition: border-color .15s;
+  }
+  input[type=text]:focus, textarea:focus { border-color: var(--blue); }
+  textarea { min-height: 80px; resize: vertical; font-family: inherit; }
+
+  /* Component editor */
+  .comp-editor { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 10px; }
+  .comp-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg); align-items: center; }
+  .comp-row:last-child { border-bottom: none; }
+  .comp-row input { margin: 0; }
+  .drag-handle { color: var(--hint); cursor: grab; font-size: 14px; padding: 0 4px; }
+
+  /* Order builder */
+  .order-builder { display: flex; flex-direction: column; gap: 6px; }
+  .order-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: grab; }
+  .order-item.dragging { opacity: .3; }
+  .order-num { font-size: 11px; font-weight: 600; color: var(--hint); min-width: 18px; }
+
+  /* Results table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  .score-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .score-high { background: var(--green-bg); color: var(--green); }
+  .score-mid  { background: var(--amber-bg); color: var(--amber); }
+  .score-low  { background: var(--red-bg);   color: var(--red); }
+
+  /* Scenario list */
+  .scenario-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .scenario-row:last-child { border-bottom: none; }
+  .scenario-info { flex: 1; }
+  .scenario-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .scenario-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .custom-badge { font-size: 10px; background: var(--blue-bg); color: var(--blue); padding: 2px 7px; border-radius: 10px; }
+  .default-badge { font-size: 10px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); padding: 2px 7px; border-radius: 10px; }
+
+  .btn { padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; border: 1px solid var(--border2); }
+  .btn-primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn-primary:hover { opacity: .85; }
+  .btn-secondary { background: var(--surface); color: var(--muted); }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn-danger { background: var(--red-bg); color: var(--red); border-color: rgba(163,45,45,.3); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  .success-msg { background: var(--green-bg); color: var(--green); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-top: 12px; display: none; }
+  .success-msg.show { display: block; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--hint); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo">
+      <svg viewBox="0 0 16 16"><path d="M2 8c0-3.3 2.7-6 6-6s6 2.7 6 6-2.7 6-6 6-6-2.7-6-6z"/><path d="M5 8l2 2 4-4"/></svg>
+    </div>
+    <span class="app-title">Audio Workflow</span>
+    <span class="role-badge">Docent</span>
+  </div>
+  <span class="user-badge" id="userBadge">Laden…</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('scenarios')">Scenario's beheren</div>
+  <div class="tab" onclick="switchTab('create')">Nieuw scenario</div>
+  <div class="tab" onclick="switchTab('results')">Resultaten</div>
+</div>
+
+<div class="content">
+
+  <!-- Tab: Scenario's -->
+  <div class="tab-panel active" id="tab-scenarios">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Alle scenario's</div>
+      </div>
+      <div class="card-body">
+        <div id="scenariosList"><div class="empty-state">Laden…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Nieuw scenario -->
+  <div class="tab-panel" id="tab-create">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Nieuw scenario aanmaken</div></div>
+      <div class="card-body">
+
+        <div class="form-row">
+          <label>Titel</label>
+          <input type="text" id="newTitle" placeholder="bijv. PA-installatie sporthal" oninput="saveFormToStorage()">
+        </div>
+
+        <div class="form-row">
+          <label>Beschrijving / opdracht voor student</label>
+          <textarea id="newDesc" placeholder="Zet de signaalketen in de juiste volgorde voor…" oninput="saveFormToStorage()"></textarea>
+        </div>
+
+        <div class="form-row">
+          <label>Onderdelen (voeg toe en zet in juiste volgorde)</label>
+          <div class="comp-editor" id="compEditor">
+            <!-- dynamisch gevuld -->
+          </div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="addComponent()">+ Onderdeel toevoegen</button>
+        </div>
+
+        <div class="form-row">
+          <label>Juiste volgorde — sleep om te ordenen</label>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Sleep de onderdelen in de correcte signaalketen-volgorde.</p>
+          <div class="order-builder" id="orderBuilder"></div>
+        </div>
+
+        <div class="form-row">
+          <label>Segmenten (optioneel — groepeert onderdelen voor feedback)</label>
+          <textarea id="newSegments" placeholder='bijv: Bronsignaal: mic, kabel&#10;Verwerking: preamp, mixer&#10;Weergave: versterker, luidspreker' oninput="saveFormToStorage()"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-primary" onclick="saveScenario()">Scenario opslaan</button>
+          <button class="btn btn-secondary" onclick="resetForm()">Wissen</button>
+        </div>
+        <div class="success-msg" id="saveSuccess">Scenario opgeslagen!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Resultaten -->
+  <div class="tab-panel" id="tab-results">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Studentresultaten</div>
+        <button class="btn btn-secondary btn-sm" onclick="loadResults()">Vernieuwen</button>
+      </div>
+      <div class="card-body">
+        <div id="resultsContent"><div class="empty-state">Klik op vernieuwen om resultaten te laden.</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const params   = new URLSearchParams(location.search);
+// Lees sessie uit sessionStorage (gezet door server na LTI launch)
+const _sessionStr = sessionStorage.getItem('lti_session') || params.get('session') || '';
+const _session = _sessionStr ? JSON.parse(atob(_sessionStr)) : {};
+const userId   = _session.userId   || params.get('userId') || '';
+const userName = _session.userName || params.get('name')   || 'Docent';
+const session  = _sessionStr;
+
+document.getElementById('userBadge').textContent = userName;
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['scenarios','create','results'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'results') loadResults();
+  if (name === 'scenarios') loadScenarios();
+}
+
+// ── Scenario's laden ──────────────────────────────────────────────────────────
+let allScenarios = [];
+
+async function loadScenarios() {
+  const el = document.getElementById('scenariosList');
+  el.innerHTML = '<div class="empty-state">Laden…</div>';
+  try {
+    const url = '/api/scenarios' + (session ? '?session=' + session : '');
+    const r   = await fetch(url);
+    const d   = await r.json();
+    allScenarios = d.scenarios || [];
+    renderScenarios();
+  } catch(e) {
+    el.innerHTML = '<div class="empty-state">Kon scenario\'s niet laden.</div>';
+  }
+}
+
+function renderScenarios() {
+  const el = document.getElementById('scenariosList');
+  if (!allScenarios.length) {
+    el.innerHTML = '<div class="empty-state">Nog geen scenario\'s.</div>';
+    return;
+  }
+  el.innerHTML = allScenarios.map(s => `
+    <div class="scenario-row">
+      <div class="scenario-info">
+        <div class="scenario-name">${esc(s.title)} <span class="${s.createdBy ? 'custom-badge' : 'default-badge'}">${s.createdBy ? 'Eigen' : 'Standaard'}</span></div>
+        <div class="scenario-meta">${s.components.length} onderdelen &mdash; ${esc(s.description).slice(0,80)}…</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn btn-secondary btn-sm" onclick="copyLink('${esc(s.id)}')">Kopieer link</button>
+        ${s.createdBy ? `<button class="btn btn-danger btn-sm" onclick="deleteScenario('${esc(s.id)}')">Verwijderen</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function copyLink(id) {
+  const url = `${location.origin}/tool.html?scenarioId=${id}${session ? '&session=' + session : ''}`;
+  navigator.clipboard.writeText(url).then(() => alert('Link gekopieerd:\n' + url));
+}
+
+async function deleteScenario(id) {
+  if (!confirm('Weet je zeker dat je dit scenario wilt verwijderen?')) return;
+  try {
+    await fetch(`/api/scenarios/${id}?session=${session}`, { method: 'DELETE' });
+    loadScenarios();
+  } catch(e) { alert('Kon niet verwijderen.'); }
+}
+
+// ── Nieuw scenario ─────────────────────────────────────────────────────────────
+let components = [];
+let orderIds   = [];
+
+function addComponent() {
+  const id = 'comp_' + Date.now();
+  components.push({ id, label: '', icon: 'speaker', info: '' });
+  orderIds.push(id);
+  renderCompEditor();
+  renderOrderBuilder();
+}
+
+function renderCompEditor() {
+  const el = document.getElementById('compEditor');
+  if (!components.length) {
+    el.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--hint)">Klik op "+ Onderdeel toevoegen" om te beginnen.</div>';
+    return;
+  }
+  el.innerHTML = components.map((c, i) => `
+    <div class="comp-row">
+      <input type="text" value="${esc(c.label)}" placeholder="Naam onderdeel"
+             oninput="updateComp(${i},'label',this.value)">
+      <input type="text" value="${esc(c.info)}" placeholder="Toelichting (optioneel)"
+             oninput="updateComp(${i},'info',this.value)">
+      <button class="btn btn-danger btn-sm" onclick="removeComp(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function updateComp(i, key, val) {
+  components[i][key] = val;
+  renderOrderBuilder();
+}
+
+function removeComp(i) {
+  const id = components[i].id;
+  components.splice(i, 1);
+  orderIds = orderIds.filter(x => x !== id);
+  renderCompEditor();
+  renderOrderBuilder();
+}
+
+function renderOrderBuilder() {
+  const el = document.getElementById('orderBuilder');
+  // Sync orderIds
+  orderIds = orderIds.filter(id => components.find(c => c.id === id));
+  components.forEach(c => { if (!orderIds.includes(c.id)) orderIds.push(c.id); });
+
+  el.innerHTML = orderIds.map((id, i) => {
+    const c = components.find(x => x.id === id);
+    return `<div class="order-item" draggable="true"
+               ondragstart="orderDragStart(event,'${id}')"
+               ondragover="orderDragOver(event,${i})"
+               ondrop="orderDrop(event,${i})">
+      <span class="drag-handle">⠿</span>
+      <span class="order-num">${i + 1}</span>
+      <span style="font-size:13px">${esc(c?.label || '(naamloos)')}</span>
+    </div>`;
+  }).join('');
+}
+
+let dragOrderId = null;
+function orderDragStart(e, id) { dragOrderId = id; }
+function orderDragOver(e, i)   { e.preventDefault(); }
+function orderDrop(e, i) {
+  if (!dragOrderId) return;
+  const from = orderIds.indexOf(dragOrderId);
+  orderIds.splice(from, 1);
+  orderIds.splice(i, 0, dragOrderId);
+  dragOrderId = null;
+  renderOrderBuilder();
+}
+
+// ── LocalStorage helpers ──────────────────────────────────────────────────────
+function saveFormToStorage() {
+  try {
+    localStorage.setItem('pet-lti-form', JSON.stringify({
+      title: document.getElementById('newTitle').value,
+      desc:  document.getElementById('newDesc').value,
+      segs:  document.getElementById('newSegments').value,
+      components, orderIds,
+    }));
+  } catch(e) {}
+}
+
+function loadFormFromStorage() {
+  try {
+    const saved = localStorage.getItem('pet-lti-form');
+    if (!saved) return;
+    const d = JSON.parse(saved);
+    if (d.title) document.getElementById('newTitle').value = d.title;
+    if (d.desc)  document.getElementById('newDesc').value  = d.desc;
+    if (d.segs)  document.getElementById('newSegments').value = d.segs;
+    if (d.components?.length) { components = d.components; orderIds = d.orderIds || []; renderCompEditor(); renderOrderBuilder(); }
+  } catch(e) {}
+}
+
+async function saveScenario() {
+  const title = document.getElementById('newTitle').value.trim();
+  const desc  = document.getElementById('newDesc').value.trim();
+
+  // Zorg dat orderIds gesynchroniseerd is met components
+  components.forEach(c => { if (!orderIds.includes(c.id)) orderIds.push(c.id); });
+  orderIds = orderIds.filter(id => components.find(c => c.id === id));
+
+  if (!title || !desc || components.length < 2) {
+    alert('Vul een titel, beschrijving en minimaal 2 onderdelen in.');
+    return;
+  }
+
+  // Parse segmenten
+  const segText = document.getElementById('newSegments').value.trim();
+  const segments = segText ? segText.split('\n').filter(Boolean).map(line => {
+    const [label, ...rest] = line.split(':');
+    const ids = rest.join(':').split(',').map(s => {
+      const name = s.trim().toLowerCase();
+      const comp = components.find(c => c.label.toLowerCase().includes(name));
+      return comp?.id || null;
+    }).filter(Boolean);
+    return { label: label.trim(), ids };
+  }) : [];
+
+  const scenario = {
+    title, description: desc,
+    components: components.map(c => ({ ...c, icon: 'speaker' })),
+    correctOrder: orderIds,
+    segments,
+  };
+
+  try {
+    console.log('Opslaan scenario:', scenario);
+    const r = await fetch('/api/scenarios', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...scenario, session }),
+    });
+    console.log('Response status:', r.status);
+    const data = await r.json();
+    console.log('Response data:', data);
+    if (!r.ok) throw new Error(data.error || 'Server fout');
+    document.getElementById('saveSuccess').classList.add('show');
+    setTimeout(() => document.getElementById('saveSuccess').classList.remove('show'), 3000);
+    localStorage.removeItem('pet-lti-form');
+    resetForm();
+    allScenarios.push({ ...scenario, id: data.scenario?.id || 'local_' + Date.now() });
+    loadScenarios();
+  } catch(e) {
+    console.error('Save fout:', e);
+    alert('Kon niet opslaan: ' + e.message);
+  }
+}
+
+function resetForm() {
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newDesc').value = '';
+  document.getElementById('newSegments').value = '';
+  components = []; orderIds = [];
+  renderCompEditor(); renderOrderBuilder();
+}
+
+// ── Resultaten ─────────────────────────────────────────────────────────────────
+async function loadResults() {
+  const el = document.getElementById('resultsContent');
+  el.innerHTML = '<div class="empty-state">Laden…</div>';
+  try {
+    const r    = await fetch(`/api/results?session=${session}`);
+    const data = await r.json();
+    const attempts = data.attempts || [];
+    if (!attempts.length) {
+      el.innerHTML = '<div class="empty-state">Nog geen inzendingen.</div>';
+      return;
+    }
+    el.innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Student</th><th>Scenario</th><th>Score</th><th>Tijdstip</th>
+        </tr></thead>
+        <tbody>
+          ${attempts.map(a => {
+            const pct = Math.round((a.normalizedScore || 0) * 100);
+            const cls = pct >= 80 ? 'score-high' : pct >= 50 ? 'score-mid' : 'score-low';
+            return `<tr>
+              <td>${esc(a.userId)}</td>
+              <td>${esc(a.scenarioId)}</td>
+              <td><span class="score-pill ${cls}">${pct}%</span></td>
+              <td>${new Date(a.submittedAt).toLocaleString('nl-BE')}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {
+    el.innerHTML = '<div class="empty-state">Kon resultaten niet laden.</div>';
+  }
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Init
+loadScenarios();
+resetForm();
+loadFormFromStorage();
+</script>
+</body>
+</html>

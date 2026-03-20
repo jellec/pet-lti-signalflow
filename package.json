@@ -1,0 +1,18 @@
+{
+  "name": "pet-lti",
+  "version": "2.0.0",
+  "description": "LTI 1.1 tool voor audio workflow ordering",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^8.0.3",
+    "dotenv": "^16.3.1",
+    "uuid": "^9.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

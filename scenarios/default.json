@@ -1,0 +1,59 @@
+[
+  {
+    "id": "live-signaalketen",
+    "title": "Live signaalketen — basis",
+    "description": "Een artiest treedt op. Zet de volledige signaalketen van bron tot publiek in de juiste volgorde.",
+    "components": [
+      { "id": "mic",       "icon": "mic",     "label": "Microfoon",              "info": "Zet geluidsgolven om naar een elektrisch signaal (laag niveau)." },
+      { "id": "xlr",       "icon": "cable",   "label": "XLR-kabel",              "info": "Gebalanceerde kabel die het signaal transporteert met minimale ruis." },
+      { "id": "preamp",    "icon": "preamp",  "label": "Voorversterker (preamp)","info": "Versterkt het zwakke microfoon-signaal naar line-level." },
+      { "id": "mixer",     "icon": "mixer",   "label": "Mengpaneel",             "info": "Combineert en balanceert alle ingangen; EQ en routering." },
+      { "id": "pa-amp",    "icon": "amp",     "label": "Eindversterker (PA)",    "info": "Versterkt het signaal naar voldoende vermogen voor de luidsprekers." },
+      { "id": "speaker",   "icon": "speaker", "label": "Luidspreker (FOH)",      "info": "Zet het elektrisch signaal om naar geluidsgolven voor het publiek." }
+    ],
+    "correctOrder": ["mic","xlr","preamp","mixer","pa-amp","speaker"],
+    "segments": [
+      { "label": "Bronsignaal",   "ids": ["mic","xlr"] },
+      { "label": "Verwerking",    "ids": ["preamp","mixer"] },
+      { "label": "Weergave",      "ids": ["pa-amp","speaker"] }
+    ]
+  },
+  {
+    "id": "monitor-mix",
+    "title": "Monitorroute voor artiest",
+    "description": "De zanger wil zichzelf horen op het podium via een wedge-monitor. Zet de monitorroute in de juiste volgorde.",
+    "components": [
+      { "id": "mic2",     "icon": "mic",     "label": "Zangmicrofoon",          "info": "Het ingangssignaal van de artiest." },
+      { "id": "stagebox", "icon": "cable",   "label": "Stagebox / snake",        "info": "Bundelt alle podiumsignalen naar de FOH-tafel." },
+      { "id": "foh",      "icon": "mixer",   "label": "FOH-mengpaneel",         "info": "Hoofd-mengpaneel, stuurt ook de monitor-sends aan." },
+      { "id": "aux",      "icon": "send",    "label": "Aux-send (monitor bus)", "info": "Aparte mix-bus puur voor de monitorluidsprekers." },
+      { "id": "monamp",   "icon": "amp",     "label": "Monitor-versterker",     "info": "Versterkt het monitorsignaal." },
+      { "id": "wedge",    "icon": "speaker", "label": "Wedge-monitor",          "info": "Kijkt naar de artiest zodat hij zichzelf hoort." }
+    ],
+    "correctOrder": ["mic2","stagebox","foh","aux","monamp","wedge"],
+    "segments": [
+      { "label": "Bron",         "ids": ["mic2","stagebox"] },
+      { "label": "Mix & routing","ids": ["foh","aux"] },
+      { "label": "Weergave",     "ids": ["monamp","wedge"] }
+    ]
+  },
+  {
+    "id": "daw-opname",
+    "title": "DAW opname & postproductie",
+    "description": "Je neemt een zang op in een DAW-omgeving. Wat is de correcte volgorde van opname tot afgeleverd product?",
+    "components": [
+      { "id": "gain",    "icon": "preamp",  "label": "Gain staging instellen",  "info": "Zorg dat het inkomstniveau gezond is: niet te heet, niet te stil." },
+      { "id": "record",  "icon": "mic",     "label": "Opname (tracking)",       "info": "De daadwerkelijke opname van het geluid naar de DAW." },
+      { "id": "edit",    "icon": "edit",    "label": "Bewerken & tuning",       "info": "Knippen, comp-en, timing corrigeren, pitch corrigeren." },
+      { "id": "mix",     "icon": "mixer",   "label": "Mixen (EQ & compressie)", "info": "Elk spoor klinkt goed in het geheel; balans, ruimte en dynamiek." },
+      { "id": "master",  "icon": "master",  "label": "Mastering",               "info": "Finale luidheid, toonbalans en formaat voor distributie." },
+      { "id": "export",  "icon": "export",  "label": "Exporteren",              "info": "Renderen naar WAV, MP3 of streamingformaat." }
+    ],
+    "correctOrder": ["gain","record","edit","mix","master","export"],
+    "segments": [
+      { "label": "Voorbereiding", "ids": ["gain"] },
+      { "label": "Productie",     "ids": ["record","edit"] },
+      { "label": "Post",          "ids": ["mix","master","export"] }
+    ]
+  }
+]
