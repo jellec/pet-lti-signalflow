@@ -27,8 +27,14 @@ const AttemptSchema = new mongoose.Schema({
   attemptData: Object, submittedAt: String,
   courseId: String, assignmentId: String, lisOutcomeUrl: String, lisSourcedid: String,
 });
+const LinkSchema = new mongoose.Schema({
+  token: { type: String, unique: true, index: true },
+  scenarioId: String, mode: String,
+  createdBy: String, createdAt: String,
+});
 const Scenario = mongoose.model('Scenario', ScenarioSchema);
 const Attempt  = mongoose.model('Attempt',  AttemptSchema);
+const Link     = mongoose.model('Link',     LinkSchema);
 
 // ─── Express setup ────────────────────────────────────────────────────────────
 const app = express();
@@ -257,6 +263,39 @@ app.post('/api/submit-score', async (req, res) => {
   } catch (e) {
     console.error('Score fout:', e);
     res.status(500).json({ error: 'Kon score niet indienen', detail: e.message });
+  }
+});
+
+// ─── API: links aanmaken (docent) ────────────────────────────────────────────
+// Genereert een ondoorzichtige token zodat studenten de mode niet kunnen aanpassen
+app.post('/api/links', async (req, res) => {
+  try {
+    const session = getSession(req);
+    if (!session?.isInstructor) return res.status(403).json({ error: 'Alleen docenten' });
+    const { scenarioId, mode } = req.body;
+    if (!scenarioId || !['oefenen','toets'].includes(mode))
+      return res.status(400).json({ error: 'Ongeldige parameters' });
+
+    const token = uuidv4().replace(/-/g,'') + uuidv4().replace(/-/g,''); // 64-char hex
+    await new Link({
+      token, scenarioId, mode,
+      createdBy: session.userId,
+      createdAt: new Date().toISOString(),
+    }).save();
+    res.json({ token, url: `${APP_URL}/tool.html?token=${token}` });
+  } catch (e) {
+    res.status(500).json({ error: 'Kon link niet aanmaken' });
+  }
+});
+
+// ─── API: link opvragen (publiek — student) ───────────────────────────────────
+app.get('/api/links/:token', async (req, res) => {
+  try {
+    const link = await Link.findOne({ token: req.params.token }).lean();
+    if (!link) return res.status(404).json({ error: 'Link niet gevonden of verlopen' });
+    res.json({ scenarioId: link.scenarioId, mode: link.mode });
+  } catch (e) {
+    res.status(500).json({ error: 'Kon link niet ophalen' });
   }
 });
 

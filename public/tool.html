@@ -3,169 +3,171 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Audio Workflow — Oefentool PET JELLE</title>
+<title>Audio Workflow — PET</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg:       #f8f7f4;
-    --surface:  #ffffff;
-    --border:   #e2e0da;
-    --border2:  #c8c5be;
-    --text:     #1a1a18;
-    --muted:    #6b6a65;
-    --hint:     #9e9c96;
-    --blue-bg:  #e8f1fb;
-    --blue:     #185fa5;
-    --green-bg: #eaf3de;
-    --green:    #3b6d11;
-    --red-bg:   #fcebeb;
-    --red:      #a32d2d;
-    --amber-bg: #faeeda;
-    --amber:    #854f0b;
+    --bg:        #f8f7f4;
+    --surface:   #ffffff;
+    --border:    #e2e0da;
+    --border2:   #c8c5be;
+    --text:      #1a1a18;
+    --muted:     #6b6a65;
+    --hint:      #9e9c96;
+    --blue-bg:   #e8f1fb;
+    --blue:      #185fa5;
+    --green-bg:  #eaf3de;
+    --green:     #3b6d11;
+    --red-bg:    #fcebeb;
+    --red:       #a32d2d;
+    --amber-bg:  #faeeda;
+    --amber:     #854f0b;
     --purple-bg: #f3eeff;
     --purple:    #6b3fa0;
-    --radius:   10px;
-    --radius-sm:6px;
+    --radius:    10px;
+    --radius-sm: 6px;
   }
 
   body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; }
 
   /* ── Header ── */
   .header {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 14px 24px;
-    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
   }
-  .header-left { display: flex; align-items: center; gap: 12px; }
-  .logo { width: 28px; height: 28px; background: var(--text); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .header-left  { display: flex; align-items: center; gap: 12px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 28px; height: 28px; background: var(--text); border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .logo svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
-  .app-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .app-title  { font-size: 15px; font-weight: 600; color: var(--text); }
   .user-badge { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; }
+  .mode-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .mode-badge.oefenen { background: var(--blue-bg);  color: var(--blue);  border: 1px solid rgba(24,95,165,.25); }
+  .mode-badge.toets   { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(133,79,11,.3); }
+
+  /* ── Sound toggle ── */
+  .sound-row { display: flex; align-items: center; gap: 6px; }
+  .sound-label { font-size: 12px; color: var(--muted); }
+  .toggle { position: relative; width: 34px; height: 18px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track { position: absolute; inset: 0; background: var(--border2); border-radius: 9px; cursor: pointer; transition: background .2s; }
+  .toggle input:checked + .toggle-track { background: var(--blue); }
+  .toggle-thumb { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: #fff; border-radius: 50%; transition: transform .2s; pointer-events: none; }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(16px); }
 
   /* ── Layout ── */
-  .layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; padding: 24px; max-width: 1100px; margin: 0 auto; }
-  @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+  .layout {
+    display: grid;
+    grid-template-columns: 60% 40%;
+    gap: 0;
+    min-height: calc(100vh - 53px);
+  }
+
+  /* ── Main col ── */
+  .main-col { padding: 24px 16px 24px 24px; }
+
+  /* ── Pool col ── */
+  .pool-col {
+    padding: 24px 24px 24px 8px;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; flex-direction: column;
+  }
+  .pool-col-head {
+    font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .05em; margin-bottom: 12px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
 
   /* ── Cards ── */
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .card-head { padding: 16px 20px 12px; border-bottom: 1px solid var(--border); }
-  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  .card-body { padding: 16px 20px; }
+  .card-head { padding: 14px 20px 10px; border-bottom: 1px solid var(--border); }
+  .card-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .card-scenario { font-size: 16px; font-weight: 600; color: var(--text); margin-top: 4px; }
+  .card-body  { padding: 16px 20px; }
 
-  /* ── Scenario selector ── */
-  .scenario-list { display: flex; flex-direction: column; gap: 6px; }
-  .scenario-item {
-    padding: 10px 14px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border); cursor: pointer;
-    transition: all .15s; background: var(--surface);
-  }
-  .scenario-item:hover { border-color: var(--border2); background: var(--bg); }
-  .scenario-item.active { border-color: var(--blue); background: var(--blue-bg); }
-  .scenario-item-title { font-size: 13px; font-weight: 500; color: var(--text); }
-  .scenario-item.active .scenario-item-title { color: var(--blue); }
-  .scenario-item-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .scenario-badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: var(--amber-bg); color: var(--amber); display: inline-block; margin-top: 4px; }
+  /* ── Question box ── */
+  .question-box { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 18px; }
+  .question-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+  .question-text  { font-size: 14px; color: var(--text); line-height: 1.5; }
 
-  /* ── Sound toggle ── */
-  .sound-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-top: 1px solid var(--border); }
-  .sound-label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  .toggle { position: relative; width: 36px; height: 20px; }
-  .toggle input { opacity: 0; width: 0; height: 0; }
-  .toggle-track { position: absolute; inset: 0; background: var(--border2); border-radius: 10px; cursor: pointer; transition: background .2s; }
-  .toggle input:checked + .toggle-track { background: var(--blue); }
-  .toggle-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform .2s; pointer-events: none; }
-  .toggle input:checked ~ .toggle-thumb { transform: translateX(16px); }
-
-  /* ── Main area ── */
-  .question-box { background: var(--bg); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 16px; }
-  .question-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
-  .question-text { font-size: 14px; color: var(--text); line-height: 1.5; }
-
-  /* ── Chain (drop zones) ── */
-  .chain-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+  /* ── Chain ── */
+  .chain-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
   .chain { display: flex; flex-direction: column; gap: 4px; margin-bottom: 20px; }
 
   .slot {
-    display: flex; align-items: center; gap: 10px;
-    min-height: 54px; padding: 6px 10px;
-    border: 1.5px dashed var(--border2);
-    border-radius: var(--radius-sm);
-    transition: all .15s;
-    background: var(--bg);
+    display: flex; align-items: center; gap: 8px;
+    min-height: 50px; padding: 5px 10px;
+    border: 1.5px dashed var(--border2); border-radius: var(--radius-sm);
+    transition: all .15s; background: var(--bg);
   }
-  .slot.drag-over { border-color: var(--blue); background: var(--blue-bg); }
-  .slot-num { font-size: 11px; font-weight: 600; color: var(--hint); min-width: 18px; text-align: center; }
+  .slot.drag-over   { border-color: var(--blue);  background: var(--blue-bg); }
+  .slot.correct     { border-style: solid; border-color: var(--green); background: var(--green-bg); }
+  .slot.wrong       { border-style: solid; border-color: var(--red);   background: var(--red-bg); }
+  .slot.break-pt    { border-style: solid; border-color: var(--amber); background: var(--amber-bg); }
+  .slot.slot-optional { border-color: rgba(107,63,160,.4); background: var(--purple-bg); }
+
+  .slot-num  { font-size: 11px; font-weight: 700; color: var(--hint); min-width: 18px; text-align: center; flex-shrink: 0; }
   .slot-placeholder { font-size: 12px; color: var(--hint); font-style: italic; }
+  .slot-opt-badge { font-size: 9px; background: rgba(107,63,160,.12); color: var(--purple); border: 1px solid rgba(107,63,160,.25); padding: 1px 5px; border-radius: 8px; font-weight: 700; flex-shrink: 0; }
 
-  .slot.correct  { border-style: solid; border-color: var(--green); background: var(--green-bg); }
-  .slot.wrong    { border-style: solid; border-color: var(--red);   background: var(--red-bg);   }
-  .slot.break-pt { border-style: solid; border-color: var(--amber); background: var(--amber-bg); }
-  .slot.slot-optional { border-color: rgba(107,63,160,.4); background: var(--purple-bg, #f3eeff); }
-  .slot-opt-badge { font-size: 9px; background: rgba(107,63,160,.15); color: #6b3fa0; border: 1px solid rgba(107,63,160,.3); padding: 1px 5px; border-radius: 8px; font-weight: 600; flex-shrink: 0; }
-
-  /* ── Component cards ── */
+  /* ── Components (no icon) ── */
   .comp {
-    flex: 1; display: flex; align-items: center; gap: 10px;
+    flex: 1; display: flex; align-items: center; gap: 8px;
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius-sm); padding: 8px 12px;
     cursor: grab; user-select: none; transition: opacity .15s, box-shadow .15s;
-    position: relative;
   }
   .comp:active { cursor: grabbing; }
   .comp.dragging { opacity: .35; }
-  .comp-icon { width: 32px; height: 32px; border-radius: 6px; background: var(--bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .comp-icon svg { width: 18px; height: 18px; stroke: var(--muted); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .comp-label { font-size: 13px; font-weight: 500; color: var(--text); }
-  .comp-info-btn { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border); background: none; cursor: pointer; color: var(--hint); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .comp-label { font-size: 13px; font-weight: 500; color: var(--text); flex: 1; }
+  .comp-info-btn {
+    width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border);
+    background: none; cursor: pointer; color: var(--hint); font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
   .comp-info-btn:hover { border-color: var(--border2); color: var(--muted); }
 
   .slot.correct  .comp { background: var(--green-bg); border-color: rgba(59,109,17,.3); }
   .slot.wrong    .comp { background: var(--red-bg);   border-color: rgba(163,45,45,.3); }
   .slot.break-pt .comp { background: var(--amber-bg); border-color: rgba(133,79,11,.3); }
 
-  /* Connector arrows between slots */
-  .arrow-gap { display: flex; justify-content: center; align-items: center; height: 14px; color: var(--hint); font-size: 14px; }
+  .arrow-gap { display: flex; justify-content: center; align-items: center; height: 12px; color: var(--hint); font-size: 13px; }
 
-  /* ── Pool ── */
-  .pool-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+  /* ── Pool (right column) ── */
   .pool {
-    display: flex; flex-wrap: wrap; gap: 8px;
-    min-height: 56px; padding: 12px;
-    border: 1.5px dashed var(--border2);
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    margin-bottom: 20px;
+    display: flex; flex-direction: column; gap: 6px;
+    min-height: 60px; padding: 10px;
+    border: 1.5px dashed var(--border2); border-radius: var(--radius-sm);
+    background: var(--bg); flex: 1;
   }
   .pool.drag-over { border-color: var(--blue); background: var(--blue-bg); }
-  .pool-empty { font-size: 12px; color: var(--hint); font-style: italic; align-self: center; }
-  .pool .comp { flex: unset; width: auto; }
+  .pool-empty { font-size: 12px; color: var(--hint); font-style: italic; padding: 4px 0; }
+  .pool .comp { flex: unset; width: 100%; }
 
   /* ── Buttons ── */
-  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .btn {
-    padding: 9px 20px; border-radius: var(--radius-sm);
-    font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s;
-    border: 1px solid var(--border2);
+    padding: 9px 20px; border-radius: var(--radius-sm); font-size: 13px;
+    font-weight: 500; cursor: pointer; transition: all .15s; border: 1px solid var(--border2);
   }
-  .btn-primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn-primary   { background: var(--text);    color: #fff; border-color: var(--text); }
   .btn-primary:hover { opacity: .85; }
+  .btn-exam      { background: var(--amber);   color: #fff; border-color: var(--amber); }
+  .btn-exam:hover { opacity: .85; }
   .btn-secondary { background: var(--surface); color: var(--muted); }
   .btn-secondary:hover { background: var(--bg); }
-  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn:disabled  { opacity: .4; cursor: not-allowed; }
 
   /* ── Feedback ── */
-  .feedback {
-    margin-top: 16px; border-radius: var(--radius-sm); padding: 14px 16px;
-    display: none; border: 1px solid;
-  }
+  .feedback { margin-top: 14px; border-radius: var(--radius-sm); padding: 14px 16px; display: none; border: 1px solid; }
   .feedback.show { display: block; }
-  .feedback-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .feedback-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .feedback-head  { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .feedback-icon  { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .feedback-icon svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .feedback-title { font-size: 14px; font-weight: 600; }
-  .feedback-body { font-size: 13px; line-height: 1.6; }
+  .feedback-body  { font-size: 13px; line-height: 1.6; }
   .feedback-score { font-size: 12px; margin-top: 8px; font-weight: 500; }
   .feedback-segments { margin-top: 8px; }
   .seg-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-top: 4px; }
@@ -173,17 +175,29 @@
 
   .feedback.perfect { background: var(--green-bg); border-color: rgba(59,109,17,.4); }
   .feedback.perfect .feedback-title { color: var(--green); }
-  .feedback.perfect .feedback-icon { background: var(--green); }
-
+  .feedback.perfect .feedback-icon  { background: var(--green); }
   .feedback.partial { background: var(--amber-bg); border-color: rgba(133,79,11,.4); }
   .feedback.partial .feedback-title { color: var(--amber); }
-  .feedback.partial .feedback-icon { background: var(--amber); }
+  .feedback.partial .feedback-icon  { background: var(--amber); }
+  .feedback.wrong   { background: var(--red-bg);   border-color: rgba(163,45,45,.4); }
+  .feedback.wrong   .feedback-title { color: var(--red); }
+  .feedback.wrong   .feedback-icon  { background: var(--red); }
 
-  .feedback.wrong { background: var(--red-bg); border-color: rgba(163,45,45,.4); }
-  .feedback.wrong .feedback-title { color: var(--red); }
-  .feedback.wrong .feedback-icon { background: var(--red); }
+  /* ── Submit status ── */
+  .submit-status { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+  .submit-status.ok  { color: var(--green); }
+  .submit-status.err { color: var(--red); }
 
-  /* ── Info tooltip ── */
+  /* ── Warning bar ── */
+  .warning-bar { background: var(--amber-bg); border: 1px solid rgba(133,79,11,.3); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px; color: var(--amber); margin-bottom: 10px; display: none; }
+  .warning-bar.show { display: flex; align-items: center; gap: 8px; }
+
+  /* ── Error / no-scenario ── */
+  .no-scenario { text-align: center; padding: 60px 24px; color: var(--muted); }
+  .no-scenario h2 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+  .no-scenario p  { font-size: 14px; line-height: 1.6; }
+
+  /* ── Info popup ── */
   .info-popup {
     position: fixed; z-index: 100; padding: 10px 14px;
     background: var(--text); color: #fff; border-radius: var(--radius-sm);
@@ -192,13 +206,20 @@
   }
   .info-popup.show { opacity: 1; }
 
-  /* ── Submit status ── */
-  .submit-status { font-size: 12px; color: var(--muted); margin-top: 10px; min-height: 18px; }
-  .submit-status.ok { color: var(--green); }
-  .submit-status.err { color: var(--red); }
+  /* ── Submitted overlay in pool ── */
+  .submitted-notice {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 16px; text-align: center; color: var(--green); gap: 8px; flex: 1;
+  }
+  .submitted-notice svg { width: 40px; height: 40px; stroke: var(--green); fill: none; stroke-width: 1.8; }
+  .submitted-notice p { font-size: 13px; color: var(--muted); }
 
-  /* ── Loading ── */
-  .loading { padding: 40px; text-align: center; color: var(--muted); font-size: 14px; }
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; }
+    .pool-col { border-left: none; border-top: 1px solid var(--border); }
+    .main-col { padding: 16px; }
+    .pool-col { padding: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -208,47 +229,50 @@
     <div class="logo">
       <svg viewBox="0 0 16 16"><path d="M2 8c0-3.3 2.7-6 6-6s6 2.7 6 6-2.7 6-6 6-6-2.7-6-6z"/><path d="M5 8l2 2 4-4"/></svg>
     </div>
-    <span class="app-title">Audio Workflow PET GELUID</span>
+    <span class="app-title">Audio Workflow PET</span>
+    <span class="mode-badge" id="modeBadge">Oefenen</span>
   </div>
-  <span class="user-badge" id="userBadge">Laden...</span>
+  <div class="header-right">
+    <div class="sound-row">
+      <span class="sound-label">Geluid</span>
+      <label class="toggle">
+        <input type="checkbox" id="soundToggle" checked>
+        <span class="toggle-track"></span>
+        <span class="toggle-thumb"></span>
+      </label>
+    </div>
+    <span class="user-badge" id="userBadge">Laden…</span>
+  </div>
 </header>
 
-<div class="layout">
+<div class="layout" id="layout">
 
-  <!-- Zijpaneel: scenario's + geluid -->
-  <aside style="grid-column: 2; grid-row: 1;">
-    <div class="card" style="margin-bottom: 16px;">
-      <div class="card-head"><div class="card-title">Scenario kiezen</div></div>
-      <div class="card-body">
-        <div class="scenario-list" id="scenarioList"><div class="loading">Laden…</div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><div class="card-title">Instellingen</div></div>
-      <div class="sound-row">
-        <span class="sound-label">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          Geluid
-        </span>
-        <label class="toggle">
-          <input type="checkbox" id="soundToggle" checked>
-          <span class="toggle-track"></span>
-          <span class="toggle-thumb"></span>
-        </label>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Hoofdgebied -->
-  <main style="grid-column: 1; grid-row: 1;">
+  <!-- Linkerkolom: opdracht + keten -->
+  <main class="main-col" id="mainCol">
     <div class="card" id="mainCard">
-      <div class="card-head"><div class="card-title" id="mainTitle">Kies een scenario</div></div>
+      <div class="card-head">
+        <div class="card-title" id="cardLabel">Kies een scenario</div>
+        <div class="card-scenario" id="cardTitle"></div>
+      </div>
       <div class="card-body" id="mainBody">
-        <div class="loading">Selecteer een scenario in het paneel rechts.</div>
+        <div class="no-scenario">
+          <h2>Geen opdracht gevonden</h2>
+          <p>Open deze pagina via een geldige Canvas-link of via een oefenlink van je docent.</p>
+        </div>
       </div>
     </div>
   </main>
+
+  <!-- Rechterkolom: beschikbare onderdelen -->
+  <aside class="pool-col" id="poolCol">
+    <div class="pool-col-head">Beschikbare onderdelen</div>
+    <div class="pool" id="pool"
+         ondragover="onDragOver(event,'pool')"
+         ondragleave="onDragLeave(event,'pool')"
+         ondrop="onDrop(event,'pool')">
+      <span class="pool-empty">Laden…</span>
+    </div>
+  </aside>
 
 </div>
 
@@ -257,41 +281,56 @@
 
 <script>
 // ── State ──────────────────────────────────────────────────────────────────────
-const params   = new URLSearchParams(location.search);
-// Lees sessie uit sessionStorage (gezet door server na LTI launch)
+const params      = new URLSearchParams(location.search);
 const _sessionStr = sessionStorage.getItem('lti_session') || '';
-const _session = _sessionStr ? JSON.parse(atob(_sessionStr)) : {};
-const userId   = _session.userId   || params.get('userId') || 'anoniem';
-const userName = _session.userName || params.get('name')   || 'Student';
-const session  = _sessionStr;
+const _session    = _sessionStr ? JSON.parse(atob(_sessionStr)) : {};
+const userId      = _session.userId   || params.get('userId') || 'anoniem';
+const userName    = _session.userName || params.get('name')   || 'Student';
+const session     = _sessionStr;
 
-let scenarios      = [];
-let currentScenario= null;
-let slots          = [];   // null of component-object per positie
-let pool           = [];
-let dragging       = null; // { item, from: 'pool'|slotIndex }
-let soundEnabled   = true;
-let submitted      = false;
-let audioCtx       = null;
+// Mode wordt server-side bepaald via token (niet aanpasbaar door student)
+// Tijdelijk 'oefenen' totdat token is opgehaald
+let mode       = 'oefenen';
+let isExamMode = false;
 
+let currentScenario = null;
+let slots           = [];   // null of component-object per positie
+let pool            = [];
+let dragging        = null;
+let soundEnabled    = true;
+let submitted       = false;
+let audioCtx        = null;
+
+// UI init
 document.getElementById('userBadge').textContent = userName;
+
+function applyMode() {
+  const modeBadge = document.getElementById('modeBadge');
+  if (isExamMode) {
+    modeBadge.textContent = 'Toets';
+    modeBadge.className   = 'mode-badge toets';
+    document.title        = 'Audio Workflow — Toets';
+  } else {
+    modeBadge.textContent = 'Oefenen';
+    modeBadge.className   = 'mode-badge oefenen';
+  }
+}
+applyMode();
 
 // ── Audio ──────────────────────────────────────────────────────────────────────
 document.getElementById('soundToggle').addEventListener('change', e => {
   soundEnabled = e.target.checked;
 });
-
 function getAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   return audioCtx;
 }
-
 function playTone(freq, duration, type = 'sine', vol = 0.18) {
   if (!soundEnabled) return;
   try {
-    const ctx = getAudio();
-    const osc = ctx.createOscillator();
-    const gain= ctx.createGain();
+    const ctx  = getAudio();
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
     osc.type = type; osc.frequency.value = freq;
     gain.gain.setValueAtTime(vol, ctx.currentTime);
@@ -306,65 +345,53 @@ function playSubmit()  { [523,659,784,1047].forEach((f,i) => setTimeout(() => pl
 
 // ── Scenario laden ─────────────────────────────────────────────────────────────
 async function loadScenarios() {
-  try {
-    const url = '/api/scenarios';
-    const r   = await fetch(url);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const data = await r.json();
-    scenarios = data.scenarios || [];
-  } catch(e) {
-    // Fallback: ingebouwde demo-scenario's (zonder server)
-    scenarios = DEMO_SCENARIOS;
-  }
-  renderScenarioList();
+  const token      = params.get('token');
+  const directId   = params.get('scenarioId'); // LTI-launch of debug: nog steeds toegestaan
 
-  // Auto-laad als query param aanwezig
-  const autoId = params.get('scenarioId');
-  if (autoId) {
-    const s = scenarios.find(s => s.id === autoId);
-    if (s) selectScenario(s);
-  }
-}
+  let scenarioId = directId;
 
-function renderScenarioList() {
-  const el = document.getElementById('scenarioList');
-  if (!scenarios.length) { el.innerHTML = '<div style="font-size:12px;color:var(--hint);padding:8px 0">Geen scenario\'s gevonden.</div>'; return; }
-
-  const grouped = {};
-  scenarios.forEach(s => {
-    const g = s.group || '—';
-    if (!grouped[g]) grouped[g] = [];
-    grouped[g].push(s);
-  });
-
-  let html = '';
-  Object.keys(grouped).sort().forEach(g => {
-    if (Object.keys(grouped).length > 1 || g !== '—') {
-      html += `<div style="font-size:10px;font-weight:700;color:var(--hint);text-transform:uppercase;letter-spacing:.06em;padding:8px 0 4px;border-top:1px solid var(--border);margin-top:4px">${esc(g)}</div>`;
+  if (token) {
+    // Token-gebaseerde link: haal scenarioId + mode op van server
+    try {
+      const r    = await fetch(`/api/links/${encodeURIComponent(token)}`);
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Ongeldige link');
+      scenarioId = data.scenarioId;
+      mode       = data.mode || 'oefenen';
+      isExamMode = mode === 'toets';
+      applyMode();
+    } catch(e) {
+      showError('Ongeldige of verlopen link', 'Vraag een nieuwe link aan je docent. (' + e.message + ')');
+      return;
     }
-    grouped[g].forEach(s => {
-      html += `<div class="scenario-item${currentScenario?.id === s.id ? ' active' : ''}"
-           onclick="selectScenario(${JSON.stringify(s).replace(/"/g,'&quot;')})">
-        <div class="scenario-item-title">${esc(s.title)}</div>
-        <div class="scenario-item-desc">${esc(s.description).slice(0,60)}…</div>
-        ${s.subgroup ? `<div style="font-size:10px;color:var(--hint);margin-top:2px">${esc(s.subgroup)}</div>` : ''}
-        ${s.createdBy ? '<span class="scenario-badge">Eigen scenario</span>' : ''}
-      </div>`;
-    });
-  });
+  }
 
-  el.innerHTML = html;
+  if (!scenarioId) {
+    showError('Geen opdracht gevonden', 'Open deze pagina via een geldige link van je docent.');
+    document.getElementById('pool').innerHTML = '<span class="pool-empty">Geen opdracht.</span>';
+    return;
+  }
+
+  try {
+    const r    = await fetch('/api/scenarios');
+    const data = await r.json();
+    const all  = data.scenarios || [];
+    const s    = all.find(s => s.id === scenarioId);
+    if (s) {
+      selectScenario(s);
+    } else {
+      showError('Opdracht niet gevonden', 'Dit scenario bestaat niet (meer). Vraag een nieuwe link aan je docent.');
+      document.getElementById('pool').innerHTML = '';
+    }
+  } catch(e) {
+    showError('Verbindingsfout', 'Kon de server niet bereiken. Probeer de pagina te vernieuwen.');
+  }
 }
 
-function selectScenario(s) {
-  currentScenario = s;
-  submitted = false;
-  // slots indexed by correctOrder position; optional slots can stay empty
-  slots = new Array(s.correctOrder.length).fill(null);
-  // pool: all components shuffled
-  pool  = [...s.components].sort(() => Math.random() - .5);
-  renderScenarioList();
-  renderMain();
+function showError(title, msg) {
+  document.getElementById('cardLabel').textContent = title;
+  document.getElementById('mainBody').innerHTML = `
+    <div class="no-scenario"><h2>${esc(title)}</h2><p>${esc(msg)}</p></div>`;
 }
 
 // Helper: is component at correctOrder[i] optional?
@@ -373,10 +400,25 @@ function slotIsOptional(s, i) {
   return s.components.find(c => c.id === id)?.isOptional || false;
 }
 
-// ── Render main tool ───────────────────────────────────────────────────────────
+function selectScenario(s) {
+  currentScenario = s;
+  submitted = false;
+  slots = new Array(s.correctOrder.length).fill(null);
+  pool  = [...s.components].sort(() => Math.random() - .5);
+  renderMain();
+  renderPool();
+}
+
+// ── Render main (left col) ─────────────────────────────────────────────────────
 function renderMain() {
   const s = currentScenario;
-  document.getElementById('mainTitle').textContent = s.title;
+  document.getElementById('cardLabel').textContent   = isExamMode ? 'Toetsopdracht' : 'Oefening';
+  document.getElementById('cardTitle').textContent   = s.title;
+
+  const checkBtn = isExamMode
+    ? `<button class="btn btn-exam" onclick="submitAnswer()">Indienen</button>`
+    : `<button class="btn btn-primary" onclick="checkAnswer()">Controleer antwoord</button>
+       <button class="btn btn-secondary" onclick="resetScenario()">Opnieuw starten</button>`;
 
   document.getElementById('mainBody').innerHTML = `
     <div class="question-box">
@@ -385,28 +427,21 @@ function renderMain() {
     </div>
 
     <div class="chain-label">Signaalketen — sleep hier naartoe</div>
+    <div class="warning-bar" id="warnBar">
+      ⚠ Niet alle verplichte onderdelen zijn geplaatst.
+    </div>
     <div class="chain" id="chain"></div>
 
-    <div class="pool-label">Beschikbare onderdelen</div>
-    <div class="pool" id="pool"
-         ondragover="onDragOver(event,'pool')"
-         ondragleave="onDragLeave(event,'pool')"
-         ondrop="onDrop(event,'pool')">
-    </div>
-
-    <div class="btn-row">
-      <button class="btn btn-primary" onclick="checkAnswer()">Controleer antwoord</button>
-      <button class="btn btn-secondary" onclick="selectScenario(currentScenario)">Opnieuw starten</button>
-    </div>
+    <div class="btn-row">${checkBtn}</div>
 
     <div class="feedback" id="feedback"></div>
     <div class="submit-status" id="submitStatus"></div>
   `;
 
   renderChain();
-  renderPool();
 }
 
+// ── Render chain (drop zones) ──────────────────────────────────────────────────
 function renderChain() {
   const chain = document.getElementById('chain');
   if (!chain) return;
@@ -416,26 +451,26 @@ function renderChain() {
     if (i > 0) {
       const arr = document.createElement('div');
       arr.className = 'arrow-gap';
-      arr.innerHTML = '↓';
+      arr.textContent = '↓';
       chain.appendChild(arr);
     }
 
     const isOpt = slotIsOptional(currentScenario, i);
-    const slot = document.createElement('div');
-    slot.className = 'slot' + (isOpt ? ' slot-optional' : '');
+    const slot  = document.createElement('div');
+    slot.className   = 'slot' + (isOpt ? ' slot-optional' : '');
     slot.dataset.index = i;
     slot.ondragover  = e => onDragOver(e, i);
     slot.ondragleave = e => onDragLeave(e, i);
     slot.ondrop      = e => onDrop(e, i);
 
-    const num = document.createElement('div');
-    num.className = 'slot-num';
+    const num = document.createElement('span');
+    num.className   = 'slot-num';
     num.textContent = i + 1;
     slot.appendChild(num);
 
     if (isOpt) {
       const badge = document.createElement('span');
-      badge.className = 'slot-opt-badge';
+      badge.className   = 'slot-opt-badge';
       badge.textContent = 'BONUS';
       slot.appendChild(badge);
     }
@@ -443,8 +478,8 @@ function renderChain() {
     if (item) {
       slot.appendChild(makeCompEl(item, i));
     } else {
-      const ph = document.createElement('div');
-      ph.className = 'slot-placeholder';
+      const ph = document.createElement('span');
+      ph.className   = 'slot-placeholder';
       ph.textContent = isOpt ? 'Optioneel bonusblokje' : 'Sleep hier een onderdeel naartoe';
       slot.appendChild(ph);
     }
@@ -453,26 +488,48 @@ function renderChain() {
   });
 }
 
+// ── Render pool (right col) ────────────────────────────────────────────────────
 function renderPool() {
   const poolEl = document.getElementById('pool');
   if (!poolEl) return;
-  poolEl.innerHTML = pool.length === 0
-    ? '<span class="pool-empty">Alle onderdelen zijn geplaatst</span>'
-    : '';
-  pool.forEach(item => poolEl.appendChild(makeCompEl(item, 'pool')));
+
+  if (submitted && isExamMode) {
+    poolEl.innerHTML = `
+      <div class="submitted-notice">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="8,12 11,15 16,9"/></svg>
+        <strong>Ingediend</strong>
+        <p>Je antwoord is opgeslagen.</p>
+      </div>`;
+    return;
+  }
+
+  poolEl.innerHTML = '';
+  if (pool.length === 0) {
+    poolEl.innerHTML = '<span class="pool-empty">Alle onderdelen zijn geplaatst</span>';
+  } else {
+    pool.forEach(item => poolEl.appendChild(makeCompEl(item, 'pool')));
+  }
 }
 
 function makeCompEl(item, from) {
   const el = document.createElement('div');
-  el.className = 'comp';
-  el.draggable = true;
+  el.className  = 'comp';
+  el.draggable  = true;
   el.dataset.id = item.id;
 
-  el.innerHTML = `
-    <div class="comp-icon">${iconSvg(item.icon)}</div>
-    <div class="comp-label">${esc(item.label)}</div>
-    ${item.info ? `<button class="comp-info-btn" title="Info">i</button>` : ''}
-  `;
+  const label = document.createElement('span');
+  label.className   = 'comp-label';
+  label.textContent = item.label;
+  el.appendChild(label);
+
+  if (item.info) {
+    const btn = document.createElement('button');
+    btn.className   = 'comp-info-btn';
+    btn.title       = 'Toelichting';
+    btn.textContent = 'i';
+    btn.addEventListener('click', e => { e.stopPropagation(); showInfo(item.info, btn); });
+    el.appendChild(btn);
+  }
 
   el.addEventListener('dragstart', e => {
     dragging = { item, from };
@@ -480,14 +537,6 @@ function makeCompEl(item, from) {
     e.dataTransfer.effectAllowed = 'move';
   });
   el.addEventListener('dragend', () => el.classList.remove('dragging'));
-
-  // Info knop
-  if (item.info) {
-    el.querySelector('.comp-info-btn').addEventListener('click', e => {
-      e.stopPropagation();
-      showInfo(item.info, e.currentTarget);
-    });
-  }
 
   return el;
 }
@@ -510,36 +559,23 @@ function onDragLeave(e, target) {
 function onDrop(e, target) {
   e.preventDefault();
   onDragLeave(e, target);
-  if (!dragging) return;
+  if (!dragging || submitted) return;
 
   const { item, from } = dragging;
   dragging = null;
 
   if (target === 'pool') {
-    // Terug naar pool
     if (from === 'pool') return;
     slots[from] = null;
     if (!pool.find(p => p.id === item.id)) pool.push(item);
   } else {
-    // Naar een slot
     const displaced = slots[target];
-
     if (from === 'pool') {
       pool = pool.filter(p => p.id !== item.id);
     } else {
-      slots[from] = displaced; // wissel
-      if (displaced) {
-        // displaced gaat naar de vrijgekomen positie — al gedaan via slots[from]
-      }
+      slots[from] = displaced;
     }
-
-    if (displaced && from !== 'pool') {
-      // Wisseling: displaced al in slots[from] gezet
-    } else if (displaced) {
-      // Van pool naar bezette slot: verplaats verdrongen naar pool
-      pool.push(displaced);
-    }
-
+    if (displaced && from === 'pool') pool.push(displaced);
     slots[target] = item;
   }
 
@@ -547,44 +583,44 @@ function onDrop(e, target) {
   renderChain();
   renderPool();
 
-  // Verberg feedback als student opnieuw sleept
+  // Reset feedback on move
   const fb = document.getElementById('feedback');
   if (fb) { fb.className = 'feedback'; fb.innerHTML = ''; }
-  document.getElementById('submitStatus').textContent = '';
+  const ss = document.getElementById('submitStatus');
+  if (ss) ss.textContent = '';
   submitted = false;
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('correct','wrong','break-pt'));
 
-  // Verwijder kleurmarkeringen
-  document.querySelectorAll('.slot').forEach(s => {
-    s.classList.remove('correct','wrong','break-pt');
-  });
+  // Update warning bar
+  updateWarningBar();
 }
 
-// ── Antwoord controleren ───────────────────────────────────────────────────────
-function checkAnswer() {
-  const s = currentScenario;
+function updateWarningBar() {
+  const s   = currentScenario;
   if (!s) return;
+  const bar = document.getElementById('warnBar');
+  if (!bar) return;
+  const missing = s.correctOrder.filter((id, i) => !slotIsOptional(s, i) && !slots[i]).length;
+  bar.classList.toggle('show', missing > 0);
+}
 
-  // Check only required slots are filled
-  const requiredUnfilled = s.correctOrder.filter((id, i) => !slotIsOptional(s, i) && !slots[i]);
-  if (requiredUnfilled.length > 0) {
-    alert('Plaats eerst alle verplichte onderdelen in de keten.');
-    return;
-  }
+function resetScenario() {
+  selectScenario(currentScenario);
+}
 
-  const scoring = s.scoring || { mode: 'from-start', pointsFromStart: 1, fromStartBonus: 0 };
+// ── Scoring berekening ─────────────────────────────────────────────────────────
+function computeScore(s) {
+  const scoring    = s.scoring || { mode: 'from-start', pointsFromStart: 1, fromStartBonus: 0 };
   const optionalIds = new Set(s.components.filter(c => c.isOptional).map(c => c.id));
 
-  // Student's full order (only filled slots)
-  const studentAll = slots.map(item => item?.id || null);
+  const studentAll      = slots.map(item => item?.id || null);
   const studentRequired = studentAll.filter((id, i) => id && !slotIsOptional(s, i));
   const correctRequired = s.correctOrder.filter(id => !optionalIds.has(id));
   const n = correctRequired.length;
 
-  let base = 0, maxBase = 0;
-  let allRequiredCorrect = false;
+  let base = 0, maxBase = 0, allRequiredCorrect = false;
   const slotClasses = new Array(slots.length).fill('');
 
-  // ── Scoring per mode ──────────────────────────────────────────────────────
   switch (scoring.mode) {
 
     case 'all-correct': {
@@ -592,43 +628,43 @@ function checkAnswer() {
       allRequiredCorrect = studentRequired.length === n &&
         studentRequired.every((id, i) => id === correctRequired[i]);
       base = allRequiredCorrect ? maxBase : 0;
-      // Colour: all green or all red
       s.correctOrder.forEach((cid, i) => {
-        if (!slotIsOptional(s, i)) slotClasses[i] = allRequiredCorrect ? 'correct' : 'wrong';
+        if (!slotIsOptional(s, i) && slots[i])
+          slotClasses[i] = allRequiredCorrect ? 'correct' : 'wrong';
       });
       break;
     }
 
     case 'connections': {
-      const ppc = scoring.pointsPerConnection || 1;
-      const maxConn = n - 1;
+      const ppc      = scoring.pointsPerConnection || 1;
+      const maxConn  = n - 1;
       const connBonus = scoring.connectionBonus || 0;
       maxBase = maxConn * ppc + connBonus;
 
-      // Build set of correct adjacent pairs (required only)
       const correctPairs = new Set();
-      for (let i = 0; i < n - 1; i++) correctPairs.add(correctRequired[i] + '\u2192' + correctRequired[i + 1]);
+      for (let i = 0; i < n - 1; i++)
+        correctPairs.add(correctRequired[i] + '→' + correctRequired[i + 1]);
 
       let correctConnCount = 0;
-      for (let i = 0; i < studentRequired.length - 1; i++) {
-        if (correctPairs.has(studentRequired[i] + '\u2192' + studentRequired[i + 1])) correctConnCount++;
-      }
+      for (let i = 0; i < studentRequired.length - 1; i++)
+        if (correctPairs.has(studentRequired[i] + '→' + studentRequired[i + 1]))
+          correctConnCount++;
+
       allRequiredCorrect = correctConnCount === maxConn && studentRequired.length === n;
       base = correctConnCount * ppc + (allRequiredCorrect ? connBonus : 0);
 
-      // Colour slots: a slot is "correct" if both its connections to neighbours are correct
       s.correctOrder.forEach((cid, si) => {
         if (slotIsOptional(s, si) || !slots[si]) return;
-        const ri = studentRequired.indexOf(slots[si].id);
-        const leftConn  = ri > 0 ? correctPairs.has(studentRequired[ri - 1] + '\u2192' + studentRequired[ri]) : true;
-        const rightConn = ri < studentRequired.length - 1 ? correctPairs.has(studentRequired[ri] + '\u2192' + studentRequired[ri + 1]) : true;
+        const ri        = studentRequired.indexOf(slots[si].id);
+        const leftConn  = ri > 0 ? correctPairs.has(studentRequired[ri - 1] + '→' + studentRequired[ri]) : true;
+        const rightConn = ri < studentRequired.length - 1 ? correctPairs.has(studentRequired[ri] + '→' + studentRequired[ri + 1]) : true;
         slotClasses[si] = (leftConn && rightConn) ? 'correct' : 'wrong';
       });
       break;
     }
 
     case 'blocks': {
-      const ppb = scoring.pointsPerBlock || 1;
+      const ppb    = scoring.pointsPerBlock || 1;
       const bbonus = scoring.blockBonus || 0;
       maxBase = n * ppb + bbonus;
       let correctBlockCount = 0;
@@ -640,13 +676,8 @@ function checkAnswer() {
         if (ci === -1) { slotClasses[si] = 'wrong'; return; }
         const ri = studentRequired.indexOf(id);
 
-        const expectedLeft  = ci > 0 ? correctRequired[ci - 1] : null;
-        const expectedRight = ci < n - 1 ? correctRequired[ci + 1] : null;
-        const actualLeft    = ri > 0 ? studentRequired[ri - 1] : null;
-        const actualRight   = ri < studentRequired.length - 1 ? studentRequired[ri + 1] : null;
-
-        const leftOk  = ci === 0 || actualLeft === expectedLeft;
-        const rightOk = ci === n - 1 || actualRight === expectedRight;
+        const leftOk  = ci === 0 || studentRequired[ri - 1] === correctRequired[ci - 1];
+        const rightOk = ci === n - 1 || studentRequired[ri + 1] === correctRequired[ci + 1];
 
         if (leftOk && rightOk) { correctBlockCount++; slotClasses[si] = 'correct'; }
         else slotClasses[si] = 'wrong';
@@ -659,114 +690,117 @@ function checkAnswer() {
 
     case 'from-start':
     default: {
-      const pps = scoring.pointsFromStart || 1;
+      const pps    = scoring.pointsFromStart || 1;
       const fsbonus = scoring.fromStartBonus || 0;
       maxBase = n * pps + fsbonus;
-      let count = 0;
-      let broke = false;
+      let count = 0, broke = false;
       for (let i = 0; i < n; i++) {
-        if (!broke && studentRequired[i] === correctRequired[i]) {
-          count++;
-        } else {
-          broke = true;
-        }
+        if (!broke && studentRequired[i] === correctRequired[i]) count++;
+        else broke = true;
       }
       allRequiredCorrect = count === n && studentRequired.length === n;
       base = count * pps + (allRequiredCorrect ? fsbonus : 0);
 
-      // Colour: green up to first break, amber at break, red after
       let reqIdx = 0;
       s.correctOrder.forEach((cid, si) => {
         if (slotIsOptional(s, si) || !slots[si]) return;
-        if (reqIdx < count) slotClasses[si] = 'correct';
+        if      (reqIdx < count)                slotClasses[si] = 'correct';
         else if (reqIdx === count && !allRequiredCorrect) slotClasses[si] = 'break-pt';
-        else slotClasses[si] = 'wrong';
+        else                                    slotClasses[si] = 'wrong';
         reqIdx++;
       });
       break;
     }
   }
 
-  // ── Optional bonus ────────────────────────────────────────────────────────
+  // Optional bonus
   let optBonus = 0;
   s.components.filter(c => c.isOptional && (c.optionalBonus || 0) > 0).forEach(comp => {
     const si = s.correctOrder.indexOf(comp.id);
-    if (si === -1 || !slots[si]) return; // not placed
-    if (slots[si].id !== comp.id) return;
-
-    // Check neighbors in correctOrder match neighbors in slots
+    if (si === -1 || !slots[si] || slots[si].id !== comp.id) return;
     const prevCorrect = si > 0 ? s.correctOrder[si - 1] : null;
     const nextCorrect = si < s.correctOrder.length - 1 ? s.correctOrder[si + 1] : null;
-    const prevSlot    = si > 0 ? slots[si - 1]?.id : null;
-    const nextSlot    = si < slots.length - 1 ? slots[si + 1]?.id : null;
-
-    if (prevCorrect === prevSlot && nextCorrect === nextSlot) {
+    if (prevCorrect === slots[si - 1]?.id && nextCorrect === slots[si + 1]?.id) {
       optBonus += comp.optionalBonus;
       slotClasses[si] = 'correct';
-    } else if (slots[si]) {
+    } else {
       slotClasses[si] = 'wrong';
     }
   });
 
-  const totalScore = base + optBonus;
-  const totalMax   = maxBase + s.components.filter(c => c.isOptional).reduce((sum, c) => sum + (c.optionalBonus || 0), 0);
-  const pct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
-
-  // Colour optional slots
   s.correctOrder.forEach((cid, si) => {
     if (!slotIsOptional(s, si)) return;
     if (!slotClasses[si] && slots[si]) slotClasses[si] = 'wrong';
   });
 
-  // Apply slot colours
+  const totalMax = maxBase + s.components
+    .filter(c => c.isOptional)
+    .reduce((sum, c) => sum + (c.optionalBonus || 0), 0);
+
+  return { base, maxBase, optBonus, totalScore: base + optBonus, totalMax, allRequiredCorrect, slotClasses, studentRequired, correctRequired };
+}
+
+// ── Oefenmode: controleer antwoord ────────────────────────────────────────────
+function checkAnswer() {
+  const s = currentScenario;
+  if (!s) return;
+
+  const missingRequired = s.correctOrder.filter((id, i) => !slotIsOptional(s, i) && !slots[i]);
+  if (missingRequired.length > 0) {
+    if (!confirm(`Niet alle verplichte onderdelen zijn geplaatst (${missingRequired.length} ontbreken). Toch controleren?`)) return;
+  }
+
+  const result = computeScore(s);
+  const { totalScore, totalMax, allRequiredCorrect, slotClasses, optBonus } = result;
+  const scoring = s.scoring || {};
+  const pct     = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+
+  // Kleur slots
   document.querySelectorAll('.slot').forEach((el, i) => {
     el.classList.remove('correct','wrong','break-pt');
     if (slotClasses[i]) el.classList.add(slotClasses[i]);
   });
 
-  // Segment-analyse
+  // Segmenten
   const studentIds = slots.map(c => c?.id);
-  let segmentHtml = '';
-  if (s.segments && s.segments.length) {
-    segmentHtml = '<div class="feedback-segments">';
+  let segHtml = '';
+  if (s.segments?.length) {
+    segHtml = '<div class="feedback-segments">';
     s.segments.forEach(seg => {
-      const segCorrect = seg.ids.every(id => {
+      const ok = seg.ids.every(id => {
         const pos = s.correctOrder.indexOf(id);
         return pos !== -1 && slots[pos]?.id === id;
       });
-      const color = segCorrect ? '#3b6d11' : '#a32d2d';
-      segmentHtml += `<div class="seg-row">
-        <div class="seg-dot" style="background:${color}"></div>
-        <span style="font-size:12px;color:#444">${esc(seg.label)}: ${segCorrect ? '\u2713 correct' : '\u2717 controleer dit deel'}</span>
+      segHtml += `<div class="seg-row">
+        <div class="seg-dot" style="background:${ok ? '#3b6d11' : '#a32d2d'}"></div>
+        <span>${esc(seg.label)}: ${ok ? '✓ correct' : '✗ controleer dit deel'}</span>
       </div>`;
     });
-    if (optBonus > 0) {
-      segmentHtml += `<div class="seg-row">
+    if (optBonus > 0)
+      segHtml += `<div class="seg-row">
         <div class="seg-dot" style="background:#6b3fa0"></div>
-        <span style="font-size:12px;color:#444">Bonuspunten: +${optBonus.toFixed(1)}</span>
+        <span>Bonuspunten: +${optBonus.toFixed(1)}</span>
       </div>`;
-    }
-    segmentHtml += '</div>';
+    segHtml += '</div>';
   }
 
-  // Feedback
-  const modeLabels = { 'all-correct':'Alles/niets', 'connections':'Per verbinding', 'blocks':'Per blokje', 'from-start':'Vanaf start' };
+  const modeLabels = { 'all-correct':'Alles/niets','connections':'Per verbinding','blocks':'Per blokje','from-start':'Vanaf start' };
   let cls, title, body;
-  if (allRequiredCorrect && optBonus === 0) {
-    cls = 'perfect'; title = 'Uitstekend! Volledige keten correct.';
-    body = 'Alle verplichte onderdelen staan in de juiste volgorde.';
-    playCorrect();
-  } else if (allRequiredCorrect && optBonus > 0) {
+  if (allRequiredCorrect && optBonus > 0) {
     cls = 'perfect'; title = `Uitstekend! +${optBonus.toFixed(1)} bonuspunten!`;
-    body = 'Alle verplichte onderdelen correct \u00e9n bonusblokje(s) op de juiste plek.';
+    body = 'Alle verplichte onderdelen correct én bonusblokje(s) op de juiste plek.';
+    playCorrect();
+  } else if (allRequiredCorrect) {
+    cls = 'perfect'; title = 'Uitstekend! Volledige keten correct.';
+    body = 'Alle onderdelen staan in de juiste volgorde.';
     playCorrect();
   } else if (pct >= 60) {
-    cls = 'partial'; title = `Gedeeltelijk correct \u2014 ${pct}%`;
-    body = `Systeem: <em>${esc(modeLabels[scoring.mode] || scoring.mode)}</em>. Controleer de rood gemarkeerde onderdelen.`;
+    cls = 'partial'; title = `Gedeeltelijk correct — ${pct}%`;
+    body = `Systeem: <em>${esc(modeLabels[scoring.mode] || 'Standaard')}</em>. Controleer de rood gemarkeerde onderdelen.`;
     playWrong();
   } else {
-    cls = 'wrong'; title = `Niet correct \u2014 ${pct}%`;
-    body = `Systeem: <em>${esc(modeLabels[scoring.mode] || scoring.mode)}</em>. De volgorde klopt nog niet. Probeer opnieuw.`;
+    cls = 'wrong'; title = `Niet correct — ${pct}%`;
+    body = `Systeem: <em>${esc(modeLabels[scoring.mode] || 'Standaard')}</em>. De volgorde klopt nog niet.`;
     playWrong();
   }
 
@@ -783,22 +817,64 @@ function checkAnswer() {
       <div class="feedback-title">${title}</div>
     </div>
     <div class="feedback-body">${body}</div>
-    ${segmentHtml}
+    ${segHtml}
     <div class="feedback-score">Score: ${totalScore.toFixed(1)} / ${totalMax.toFixed(1)} punten (${pct}%)</div>
   `;
 
+  // In oefenmode: ook indienen bij Canvas (optioneel)
   if (!submitted) submitScore(totalScore, totalMax, studentIds, allRequiredCorrect);
+}
+
+// ── Toetsmode: indienen ────────────────────────────────────────────────────────
+function submitAnswer() {
+  const s = currentScenario;
+  if (!s || submitted) return;
+
+  const missingRequired = s.correctOrder.filter((id, i) => !slotIsOptional(s, i) && !slots[i]);
+  if (missingRequired.length > 0) {
+    if (!confirm(`Niet alle verplichte onderdelen zijn geplaatst (${missingRequired.length} ontbreken). Toch indienen?`)) return;
+  }
+
+  const result     = computeScore(s);
+  const studentIds = slots.map(c => c?.id);
+
+  // In toetsmode: geen slot-kleuring, geen uitgebreide feedback
+  submitted = true;
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback perfect show';
+  fb.innerHTML = `
+    <div class="feedback-head">
+      <div class="feedback-icon"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div>
+      <div class="feedback-title">Antwoord ingediend</div>
+    </div>
+    <div class="feedback-body">Je antwoord is opgeslagen. Resultaten worden door je docent vrijgegeven.</div>
+  `;
+
+  // Vergrendel keten
+  document.querySelectorAll('.slot').forEach(sl => {
+    sl.ondragover = null; sl.ondragleave = null; sl.ondrop = null;
+  });
+  document.getElementById('pool').ondragover  = null;
+  document.getElementById('pool').ondragleave = null;
+  document.getElementById('pool').ondrop      = null;
+
+  renderPool(); // toont submitted-notice
+  playSubmit();
+  submitScore(result.totalScore, result.totalMax, studentIds, result.allRequiredCorrect);
 }
 
 // ── Score indienen bij Canvas ──────────────────────────────────────────────────
 async function submitScore(score, maxScore, studentAnswer, perfect) {
   submitted = true;
   const statusEl = document.getElementById('submitStatus');
-  statusEl.textContent = 'Score wordt ingediend bij Canvas…';
-  statusEl.className = 'submit-status';
+  if (statusEl) {
+    statusEl.textContent = 'Score wordt ingediend…';
+    statusEl.className   = 'submit-status';
+  }
 
   if (!session) {
-    statusEl.textContent = 'Demo-modus: score niet ingediend (geen Canvas-verbinding).';
+    if (statusEl) { statusEl.textContent = 'Demo-modus: score niet ingediend.'; }
     return;
   }
 
@@ -809,23 +885,27 @@ async function submitScore(score, maxScore, studentAnswer, perfect) {
       body: JSON.stringify({
         score, maxScore,
         scenarioId: currentScenario.id,
-        attemptData: { studentAnswer, perfect },
+        attemptData: { studentAnswer, perfect, mode },
         session,
       }),
     });
     const data = await r.json();
     if (data.success) {
-      statusEl.textContent = data.submitted
-        ? '✓ Score ingediend in Canvas gradeboek.'
-        : '✓ Score opgeslagen (geen gradebook-koppeling geconfigureerd).';
-      statusEl.className = 'submit-status ok';
+      if (statusEl) {
+        statusEl.textContent = data.submitted
+          ? '✓ Score ingediend in Canvas gradeboek.'
+          : '✓ Score opgeslagen (geen gradebook-koppeling).';
+        statusEl.className = 'submit-status ok';
+      }
       if (perfect) playSubmit();
     } else {
       throw new Error(data.error);
     }
   } catch(e) {
-    statusEl.textContent = 'Score kon niet worden ingediend: ' + e.message;
-    statusEl.className = 'submit-status err';
+    if (statusEl) {
+      statusEl.textContent = 'Score kon niet worden ingediend: ' + e.message;
+      statusEl.className   = 'submit-status err';
+    }
   }
 }
 
@@ -841,72 +921,9 @@ function showInfo(text, btn) {
   popup.classList.add('show');
 }
 
-// ── SVG icons per type ─────────────────────────────────────────────────────────
-function iconSvg(type) {
-  const icons = {
-    mic:    '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 21v-4M8 21h8"/></svg>',
-    cable:  '<svg viewBox="0 0 24 24"><path d="M8 3v3m0 0a4 4 0 0 0 4 4h0a4 4 0 0 0 4-4m-8 0h8M16 6v3M8 18v3m0 0h8m-8 0a4 4 0 0 0 4-4h0a4 4 0 0 0 4 4m0-3v3"/></svg>',
-    preamp: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h4M14 14h4"/></svg>',
-    mixer:  '<svg viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M4 9h4M12 5h4M12 17h4M4 15h4"/></svg>',
-    amp:    '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 12h8M12 8v8"/></svg>',
-    speaker:'<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
-    send:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>',
-    edit:   '<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
-    master: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>',
-    export: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
-  };
-  return icons[type] || icons['speaker'];
-}
-
 function esc(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-
-// ── Demo scenario's (fallback zonder server) ───────────────────────────────────
-const DEMO_SCENARIOS = [
-  {
-    id:"live-basis",title:"Live signaalketen — basis",
-    description:"Een artiest treedt op. Zet de volledige signaalketen van bron tot publiek in de juiste volgorde.",
-    components:[
-      {id:"mic",icon:"mic",label:"Microfoon",info:"Zet geluidsgolven om naar een elektrisch signaal."},
-      {id:"xlr",icon:"cable",label:"XLR-kabel",info:"Gebalanceerde kabel, minimale ruis."},
-      {id:"preamp",icon:"preamp",label:"Voorversterker (preamp)",info:"Versterkt het microfoon-signaal naar line-level."},
-      {id:"mixer",icon:"mixer",label:"Mengpaneel",info:"Combineert ingangen, EQ en routering."},
-      {id:"amp",icon:"amp",label:"Eindversterker (PA)",info:"Versterkt naar voldoende vermogen."},
-      {id:"speaker",icon:"speaker",label:"Luidspreker (FOH)",info:"Zet signaal om naar geluid voor het publiek."}
-    ],
-    correctOrder:["mic","xlr","preamp","mixer","amp","speaker"],
-    segments:[{label:"Bronsignaal",ids:["mic","xlr"]},{label:"Verwerking",ids:["preamp","mixer"]},{label:"Weergave",ids:["amp","speaker"]}]
-  },
-  {
-    id:"monitor",title:"Monitorroute artiest",
-    description:"De zanger wil zichzelf horen. Zet de monitorroute in de juiste volgorde.",
-    components:[
-      {id:"mic2",icon:"mic",label:"Zangmicrofoon",info:"Ingangssignaal artiest."},
-      {id:"stagebox",icon:"cable",label:"Stagebox / snake",info:"Bundelt podiumsignalen."},
-      {id:"foh",icon:"mixer",label:"FOH-mengpaneel",info:"Stuurt ook monitor-sends aan."},
-      {id:"aux",icon:"send",label:"Aux-send (monitor bus)",info:"Aparte mix voor monitorluidsprekers."},
-      {id:"monamp",icon:"amp",label:"Monitor-versterker",info:"Versterkt het monitorsignaal."},
-      {id:"wedge",icon:"speaker",label:"Wedge-monitor",info:"Kijkt naar de artiest."}
-    ],
-    correctOrder:["mic2","stagebox","foh","aux","monamp","wedge"],
-    segments:[{label:"Bron",ids:["mic2","stagebox"]},{label:"Mix & routing",ids:["foh","aux"]},{label:"Weergave",ids:["monamp","wedge"]}]
-  },
-  {
-    id:"daw",title:"DAW opname & postproductie",
-    description:"Van opname tot afgeleverd product — wat is de juiste volgorde?",
-    components:[
-      {id:"gain",icon:"preamp",label:"Gain staging",info:"Gezond inkomstniveau instellen."},
-      {id:"record",icon:"mic",label:"Opname (tracking)",info:"Daadwerkelijke opname naar DAW."},
-      {id:"edit",icon:"edit",label:"Bewerken & tuning",info:"Knippen, compen, pitch corrigeren."},
-      {id:"mix",icon:"mixer",label:"Mixen (EQ & comp)",info:"Balans, ruimte en dynamiek."},
-      {id:"master",icon:"master",label:"Mastering",info:"Finale luidheid en toonbalans."},
-      {id:"export",icon:"export",label:"Exporteren",info:"Renderen naar WAV of MP3."}
-    ],
-    correctOrder:["gain","record","edit","mix","master","export"],
-    segments:[{label:"Voorbereiding",ids:["gain"]},{label:"Productie",ids:["record","edit"]},{label:"Post",ids:["mix","master","export"]}]
-  }
-];
 
 // ── Start ──────────────────────────────────────────────────────────────────────
 loadScenarios();
