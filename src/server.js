@@ -18,6 +18,7 @@ mongoose.connect(MONGODB_URI).then(() => console.log('✅ MongoDB verbonden')).c
 const ScenarioSchema = new mongoose.Schema({
   id: String, title: String, description: String,
   components: Array, correctOrder: Array, segments: Array,
+  scoring: Object, group: String, subgroup: String,
   createdBy: String, createdAt: String,
 });
 const AttemptSchema = new mongoose.Schema({

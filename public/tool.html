@@ -23,6 +23,8 @@
     --red:      #a32d2d;
     --amber-bg: #faeeda;
     --amber:    #854f0b;
+    --purple-bg: #f3eeff;
+    --purple:    #6b3fa0;
     --radius:   10px;
     --radius-sm:6px;
   }
@@ -100,6 +102,8 @@
   .slot.correct  { border-style: solid; border-color: var(--green); background: var(--green-bg); }
   .slot.wrong    { border-style: solid; border-color: var(--red);   background: var(--red-bg);   }
   .slot.break-pt { border-style: solid; border-color: var(--amber); background: var(--amber-bg); }
+  .slot.slot-optional { border-color: rgba(107,63,160,.4); background: var(--purple-bg, #f3eeff); }
+  .slot-opt-badge { font-size: 9px; background: rgba(107,63,160,.15); color: #6b3fa0; border: 1px solid rgba(107,63,160,.3); padding: 1px 5px; border-radius: 8px; font-weight: 600; flex-shrink: 0; }
 
   /* ── Component cards ── */
   .comp {
@@ -324,23 +328,49 @@ async function loadScenarios() {
 
 function renderScenarioList() {
   const el = document.getElementById('scenarioList');
-  el.innerHTML = scenarios.map(s => `
-    <div class="scenario-item${currentScenario?.id === s.id ? ' active' : ''}"
-         onclick="selectScenario(${JSON.stringify(s).replace(/"/g,'&quot;')})">
-      <div class="scenario-item-title">${esc(s.title)}</div>
-      <div class="scenario-item-desc">${esc(s.description).slice(0,60)}…</div>
-      ${s.createdBy ? '<span class="scenario-badge">Eigen scenario</span>' : ''}
-    </div>
-  `).join('');
+  if (!scenarios.length) { el.innerHTML = '<div style="font-size:12px;color:var(--hint);padding:8px 0">Geen scenario\'s gevonden.</div>'; return; }
+
+  const grouped = {};
+  scenarios.forEach(s => {
+    const g = s.group || '—';
+    if (!grouped[g]) grouped[g] = [];
+    grouped[g].push(s);
+  });
+
+  let html = '';
+  Object.keys(grouped).sort().forEach(g => {
+    if (Object.keys(grouped).length > 1 || g !== '—') {
+      html += `<div style="font-size:10px;font-weight:700;color:var(--hint);text-transform:uppercase;letter-spacing:.06em;padding:8px 0 4px;border-top:1px solid var(--border);margin-top:4px">${esc(g)}</div>`;
+    }
+    grouped[g].forEach(s => {
+      html += `<div class="scenario-item${currentScenario?.id === s.id ? ' active' : ''}"
+           onclick="selectScenario(${JSON.stringify(s).replace(/"/g,'&quot;')})">
+        <div class="scenario-item-title">${esc(s.title)}</div>
+        <div class="scenario-item-desc">${esc(s.description).slice(0,60)}…</div>
+        ${s.subgroup ? `<div style="font-size:10px;color:var(--hint);margin-top:2px">${esc(s.subgroup)}</div>` : ''}
+        ${s.createdBy ? '<span class="scenario-badge">Eigen scenario</span>' : ''}
+      </div>`;
+    });
+  });
+
+  el.innerHTML = html;
 }
 
 function selectScenario(s) {
   currentScenario = s;
   submitted = false;
-  slots = new Array(s.components.length).fill(null);
+  // slots indexed by correctOrder position; optional slots can stay empty
+  slots = new Array(s.correctOrder.length).fill(null);
+  // pool: all components shuffled
   pool  = [...s.components].sort(() => Math.random() - .5);
   renderScenarioList();
   renderMain();
+}
+
+// Helper: is component at correctOrder[i] optional?
+function slotIsOptional(s, i) {
+  const id = s.correctOrder[i];
+  return s.components.find(c => c.id === id)?.isOptional || false;
 }
 
 // ── Render main tool ───────────────────────────────────────────────────────────
@@ -383,7 +413,6 @@ function renderChain() {
   chain.innerHTML = '';
 
   slots.forEach((item, i) => {
-    // Pijl tussen slots
     if (i > 0) {
       const arr = document.createElement('div');
       arr.className = 'arrow-gap';
@@ -391,8 +420,9 @@ function renderChain() {
       chain.appendChild(arr);
     }
 
+    const isOpt = slotIsOptional(currentScenario, i);
     const slot = document.createElement('div');
-    slot.className = 'slot';
+    slot.className = 'slot' + (isOpt ? ' slot-optional' : '');
     slot.dataset.index = i;
     slot.ondragover  = e => onDragOver(e, i);
     slot.ondragleave = e => onDragLeave(e, i);
@@ -403,12 +433,19 @@ function renderChain() {
     num.textContent = i + 1;
     slot.appendChild(num);
 
+    if (isOpt) {
+      const badge = document.createElement('span');
+      badge.className = 'slot-opt-badge';
+      badge.textContent = 'BONUS';
+      slot.appendChild(badge);
+    }
+
     if (item) {
       slot.appendChild(makeCompEl(item, i));
     } else {
       const ph = document.createElement('div');
       ph.className = 'slot-placeholder';
-      ph.textContent = 'Sleep hier een onderdeel naartoe';
+      ph.textContent = isOpt ? 'Optioneel bonusblokje' : 'Sleep hier een onderdeel naartoe';
       slot.appendChild(ph);
     }
 
@@ -527,95 +564,209 @@ function checkAnswer() {
   const s = currentScenario;
   if (!s) return;
 
-  const filled = slots.filter(Boolean).length;
-  if (filled < s.components.length) {
-    alert('Plaats eerst alle onderdelen in de keten.');
+  // Check only required slots are filled
+  const requiredUnfilled = s.correctOrder.filter((id, i) => !slotIsOptional(s, i) && !slots[i]);
+  if (requiredUnfilled.length > 0) {
+    alert('Plaats eerst alle verplichte onderdelen in de keten.');
     return;
   }
 
-  const correct    = s.correctOrder;
-  const studentIds = slots.map(c => c.id);
+  const scoring = s.scoring || { mode: 'from-start', pointsFromStart: 1, fromStartBonus: 0 };
+  const optionalIds = new Set(s.components.filter(c => c.isOptional).map(c => c.id));
 
-  // ── Slimme scoring: vind het eerste foutpunt ──────────────────────────────
-  // Alles voor het eerste fout staat goed, alles daarna is beïnvloed.
-  // Score = (correct-voor-breekpunt) / totaal + deelpunten na breekpunt
+  // Student's full order (only filled slots)
+  const studentAll = slots.map(item => item?.id || null);
+  const studentRequired = studentAll.filter((id, i) => id && !slotIsOptional(s, i));
+  const correctRequired = s.correctOrder.filter(id => !optionalIds.has(id));
+  const n = correctRequired.length;
 
-  let firstBreak = -1;
-  for (let i = 0; i < correct.length; i++) {
-    if (studentIds[i] !== correct[i]) { firstBreak = i; break; }
-  }
+  let base = 0, maxBase = 0;
+  let allRequiredCorrect = false;
+  const slotClasses = new Array(slots.length).fill('');
 
-  const allCorrect = firstBreak === -1;
+  // ── Scoring per mode ──────────────────────────────────────────────────────
+  switch (scoring.mode) {
 
-  // Bereken score per onderdeel (positie-onafhankelijk voor na het breekpunt)
-  let scorePoints = 0;
-  const slotClasses = [];
-
-  if (allCorrect) {
-    slots.forEach(() => slotClasses.push('correct'));
-    scorePoints = correct.length;
-  } else {
-    // Alles voor het breekpunt: volledig goed
-    for (let i = 0; i < firstBreak; i++) {
-      slotClasses.push('correct');
-      scorePoints += 1;
+    case 'all-correct': {
+      maxBase = scoring.allCorrectPoints || 10;
+      allRequiredCorrect = studentRequired.length === n &&
+        studentRequired.every((id, i) => id === correctRequired[i]);
+      base = allRequiredCorrect ? maxBase : 0;
+      // Colour: all green or all red
+      s.correctOrder.forEach((cid, i) => {
+        if (!slotIsOptional(s, i)) slotClasses[i] = allRequiredCorrect ? 'correct' : 'wrong';
+      });
+      break;
     }
-    // Het breekpunt zelf: fout
-    slotClasses.push('break-pt');
-    // Na het breekpunt: check of onderdeel überhaupt op de goede plek staat
-    // (partieel punt als het onderdeel correct is relatief aan de rest)
-    for (let i = firstBreak + 1; i < correct.length; i++) {
-      if (studentIds[i] === correct[i]) {
-        slotClasses.push('correct');
-        scorePoints += 0.5; // half punt: misschien toevallig goed
-      } else {
-        slotClasses.push('wrong');
+
+    case 'connections': {
+      const ppc = scoring.pointsPerConnection || 1;
+      const maxConn = n - 1;
+      const connBonus = scoring.connectionBonus || 0;
+      maxBase = maxConn * ppc + connBonus;
+
+      // Build set of correct adjacent pairs (required only)
+      const correctPairs = new Set();
+      for (let i = 0; i < n - 1; i++) correctPairs.add(correctRequired[i] + '\u2192' + correctRequired[i + 1]);
+
+      let correctConnCount = 0;
+      for (let i = 0; i < studentRequired.length - 1; i++) {
+        if (correctPairs.has(studentRequired[i] + '\u2192' + studentRequired[i + 1])) correctConnCount++;
       }
+      allRequiredCorrect = correctConnCount === maxConn && studentRequired.length === n;
+      base = correctConnCount * ppc + (allRequiredCorrect ? connBonus : 0);
+
+      // Colour slots: a slot is "correct" if both its connections to neighbours are correct
+      s.correctOrder.forEach((cid, si) => {
+        if (slotIsOptional(s, si) || !slots[si]) return;
+        const ri = studentRequired.indexOf(slots[si].id);
+        const leftConn  = ri > 0 ? correctPairs.has(studentRequired[ri - 1] + '\u2192' + studentRequired[ri]) : true;
+        const rightConn = ri < studentRequired.length - 1 ? correctPairs.has(studentRequired[ri] + '\u2192' + studentRequired[ri + 1]) : true;
+        slotClasses[si] = (leftConn && rightConn) ? 'correct' : 'wrong';
+      });
+      break;
+    }
+
+    case 'blocks': {
+      const ppb = scoring.pointsPerBlock || 1;
+      const bbonus = scoring.blockBonus || 0;
+      maxBase = n * ppb + bbonus;
+      let correctBlockCount = 0;
+
+      s.correctOrder.forEach((cid, si) => {
+        if (slotIsOptional(s, si) || !slots[si]) return;
+        const id = slots[si].id;
+        const ci = correctRequired.indexOf(id);
+        if (ci === -1) { slotClasses[si] = 'wrong'; return; }
+        const ri = studentRequired.indexOf(id);
+
+        const expectedLeft  = ci > 0 ? correctRequired[ci - 1] : null;
+        const expectedRight = ci < n - 1 ? correctRequired[ci + 1] : null;
+        const actualLeft    = ri > 0 ? studentRequired[ri - 1] : null;
+        const actualRight   = ri < studentRequired.length - 1 ? studentRequired[ri + 1] : null;
+
+        const leftOk  = ci === 0 || actualLeft === expectedLeft;
+        const rightOk = ci === n - 1 || actualRight === expectedRight;
+
+        if (leftOk && rightOk) { correctBlockCount++; slotClasses[si] = 'correct'; }
+        else slotClasses[si] = 'wrong';
+      });
+
+      allRequiredCorrect = correctBlockCount === n && studentRequired.length === n;
+      base = correctBlockCount * ppb + (allRequiredCorrect ? bbonus : 0);
+      break;
+    }
+
+    case 'from-start':
+    default: {
+      const pps = scoring.pointsFromStart || 1;
+      const fsbonus = scoring.fromStartBonus || 0;
+      maxBase = n * pps + fsbonus;
+      let count = 0;
+      let broke = false;
+      for (let i = 0; i < n; i++) {
+        if (!broke && studentRequired[i] === correctRequired[i]) {
+          count++;
+        } else {
+          broke = true;
+        }
+      }
+      allRequiredCorrect = count === n && studentRequired.length === n;
+      base = count * pps + (allRequiredCorrect ? fsbonus : 0);
+
+      // Colour: green up to first break, amber at break, red after
+      let reqIdx = 0;
+      s.correctOrder.forEach((cid, si) => {
+        if (slotIsOptional(s, si) || !slots[si]) return;
+        if (reqIdx < count) slotClasses[si] = 'correct';
+        else if (reqIdx === count && !allRequiredCorrect) slotClasses[si] = 'break-pt';
+        else slotClasses[si] = 'wrong';
+        reqIdx++;
+      });
+      break;
     }
   }
 
-  const maxScore = correct.length;
-  const pct      = Math.round((scorePoints / maxScore) * 100);
+  // ── Optional bonus ────────────────────────────────────────────────────────
+  let optBonus = 0;
+  s.components.filter(c => c.isOptional && (c.optionalBonus || 0) > 0).forEach(comp => {
+    const si = s.correctOrder.indexOf(comp.id);
+    if (si === -1 || !slots[si]) return; // not placed
+    if (slots[si].id !== comp.id) return;
 
-  // Kleur de slots
+    // Check neighbors in correctOrder match neighbors in slots
+    const prevCorrect = si > 0 ? s.correctOrder[si - 1] : null;
+    const nextCorrect = si < s.correctOrder.length - 1 ? s.correctOrder[si + 1] : null;
+    const prevSlot    = si > 0 ? slots[si - 1]?.id : null;
+    const nextSlot    = si < slots.length - 1 ? slots[si + 1]?.id : null;
+
+    if (prevCorrect === prevSlot && nextCorrect === nextSlot) {
+      optBonus += comp.optionalBonus;
+      slotClasses[si] = 'correct';
+    } else if (slots[si]) {
+      slotClasses[si] = 'wrong';
+    }
+  });
+
+  const totalScore = base + optBonus;
+  const totalMax   = maxBase + s.components.filter(c => c.isOptional).reduce((sum, c) => sum + (c.optionalBonus || 0), 0);
+  const pct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+
+  // Colour optional slots
+  s.correctOrder.forEach((cid, si) => {
+    if (!slotIsOptional(s, si)) return;
+    if (!slotClasses[si] && slots[si]) slotClasses[si] = 'wrong';
+  });
+
+  // Apply slot colours
   document.querySelectorAll('.slot').forEach((el, i) => {
     el.classList.remove('correct','wrong','break-pt');
     if (slotClasses[i]) el.classList.add(slotClasses[i]);
   });
 
   // Segment-analyse
+  const studentIds = slots.map(c => c?.id);
   let segmentHtml = '';
   if (s.segments && s.segments.length) {
     segmentHtml = '<div class="feedback-segments">';
     s.segments.forEach(seg => {
-      const segIds      = seg.ids;
-      const segCorrect  = segIds.every(id => {
-        const pos = studentIds.indexOf(id);
-        return pos !== -1 && correct[pos] === id;
+      const segCorrect = seg.ids.every(id => {
+        const pos = s.correctOrder.indexOf(id);
+        return pos !== -1 && slots[pos]?.id === id;
       });
-      const color = segCorrect ? '#3b6d11' : (firstBreak >= 0 && segIds.includes(correct[firstBreak]) ? '#854f0b' : '#a32d2d');
-      segmentHtml += `
-        <div class="seg-row">
-          <div class="seg-dot" style="background:${color}"></div>
-          <span style="font-size:12px;color:#444">${esc(seg.label)}: ${segCorrect ? '✓ correct' : '✗ controleer dit deel'}</span>
-        </div>`;
+      const color = segCorrect ? '#3b6d11' : '#a32d2d';
+      segmentHtml += `<div class="seg-row">
+        <div class="seg-dot" style="background:${color}"></div>
+        <span style="font-size:12px;color:#444">${esc(seg.label)}: ${segCorrect ? '\u2713 correct' : '\u2717 controleer dit deel'}</span>
+      </div>`;
     });
+    if (optBonus > 0) {
+      segmentHtml += `<div class="seg-row">
+        <div class="seg-dot" style="background:#6b3fa0"></div>
+        <span style="font-size:12px;color:#444">Bonuspunten: +${optBonus.toFixed(1)}</span>
+      </div>`;
+    }
     segmentHtml += '</div>';
   }
 
-  // Feedback tonen
+  // Feedback
+  const modeLabels = { 'all-correct':'Alles/niets', 'connections':'Per verbinding', 'blocks':'Per blokje', 'from-start':'Vanaf start' };
   let cls, title, body;
-  if (allCorrect) {
+  if (allRequiredCorrect && optBonus === 0) {
     cls = 'perfect'; title = 'Uitstekend! Volledige keten correct.';
-    body = 'Alle onderdelen staan in de juiste volgorde. De signaalketen is compleet en correct.';
+    body = 'Alle verplichte onderdelen staan in de juiste volgorde.';
+    playCorrect();
+  } else if (allRequiredCorrect && optBonus > 0) {
+    cls = 'perfect'; title = `Uitstekend! +${optBonus.toFixed(1)} bonuspunten!`;
+    body = 'Alle verplichte onderdelen correct \u00e9n bonusblokje(s) op de juiste plek.';
     playCorrect();
   } else if (pct >= 60) {
-    cls = 'partial'; title = `Gedeeltelijk correct — ${pct}%`;
-    body = `Het eerste foutpunt zit bij positie ${firstBreak + 1} (<strong>${esc(slots[firstBreak]?.label || '?')}</strong> hoort hier niet). Controleer de onderdelen na dit punt.`;
+    cls = 'partial'; title = `Gedeeltelijk correct \u2014 ${pct}%`;
+    body = `Systeem: <em>${esc(modeLabels[scoring.mode] || scoring.mode)}</em>. Controleer de rood gemarkeerde onderdelen.`;
     playWrong();
   } else {
-    cls = 'wrong'; title = `Niet correct — ${pct}%`;
-    body = `Er gaat iets mis bij positie ${firstBreak + 1}. Het correcte onderdeel op die plek is <strong>${esc(currentScenario.components.find(c => c.id === correct[firstBreak])?.label || '?')}</strong>.`;
+    cls = 'wrong'; title = `Niet correct \u2014 ${pct}%`;
+    body = `Systeem: <em>${esc(modeLabels[scoring.mode] || scoring.mode)}</em>. De volgorde klopt nog niet. Probeer opnieuw.`;
     playWrong();
   }
 
@@ -624,7 +775,7 @@ function checkAnswer() {
   fb.innerHTML = `
     <div class="feedback-head">
       <div class="feedback-icon">
-        <svg viewBox="0 0 12 12">${allCorrect
+        <svg viewBox="0 0 12 12">${allRequiredCorrect
           ? '<polyline points="2,6 5,9 10,3"/>'
           : '<line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/>'}
         </svg>
@@ -633,11 +784,10 @@ function checkAnswer() {
     </div>
     <div class="feedback-body">${body}</div>
     ${segmentHtml}
-    <div class="feedback-score">Score: ${scorePoints.toFixed(1)} / ${maxScore} punten (${pct}%)</div>
+    <div class="feedback-score">Score: ${totalScore.toFixed(1)} / ${totalMax.toFixed(1)} punten (${pct}%)</div>
   `;
 
-  // Dien score in bij Canvas
-  if (!submitted) submitScore(scorePoints, maxScore, studentIds, allCorrect);
+  if (!submitted) submitScore(totalScore, totalMax, studentIds, allRequiredCorrect);
 }
 
 // ── Score indienen bij Canvas ──────────────────────────────────────────────────

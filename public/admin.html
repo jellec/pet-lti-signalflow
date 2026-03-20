@@ -13,6 +13,7 @@
     --green-bg: #eaf3de; --green: #3b6d11;
     --red-bg: #fcebeb; --red: #a32d2d;
     --amber-bg: #faeeda; --amber: #854f0b;
+    --purple-bg: #f3eeff; --purple: #6b3fa0;
     --radius: 10px; --radius-sm: 6px;
   }
   body { background: var(--bg); color: var(--text); font-family: system-ui,-apple-system,sans-serif; min-height: 100vh; }
@@ -29,37 +30,61 @@
   .tab { padding: 12px 20px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
   .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
 
-  .content { padding: 24px; max-width: 900px; margin: 0 auto; }
+  .content { padding: 24px; max-width: 960px; margin: 0 auto; }
 
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 20px; }
   .card-head { padding: 16px 20px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
   .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   .card-body { padding: 20px; }
 
-  /* Form styles */
   .form-row { margin-bottom: 16px; }
+  .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
   label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
-  input[type=text], textarea {
+  input[type=text], input[type=number], textarea, select {
     width: 100%; padding: 9px 12px; font-size: 13px;
     border: 1px solid var(--border2); border-radius: var(--radius-sm);
     background: var(--surface); color: var(--text); outline: none;
     transition: border-color .15s;
   }
-  input[type=text]:focus, textarea:focus { border-color: var(--blue); }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus { border-color: var(--blue); }
+  input[type=number] { width: 80px; }
   textarea { min-height: 80px; resize: vertical; font-family: inherit; }
 
   /* Component editor */
   .comp-editor { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 10px; }
-  .comp-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg); align-items: center; }
+  .comp-row {
+    display: grid; grid-template-columns: 1fr 1fr auto auto auto;
+    gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border);
+    background: var(--bg); align-items: center;
+  }
   .comp-row:last-child { border-bottom: none; }
-  .comp-row input { margin: 0; }
-  .drag-handle { color: var(--hint); cursor: grab; font-size: 14px; padding: 0 4px; }
+  .comp-row input[type=text] { margin: 0; }
+  .comp-row input[type=number] { margin: 0; width: 64px; }
+  .opt-check-wrap { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12px; color: var(--purple); cursor: pointer; }
+  .opt-check-wrap input[type=checkbox] { width: 14px; height: 14px; cursor: pointer; accent-color: var(--purple); }
+  .opt-bonus-wrap { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--purple); }
+  .opt-bonus-wrap.hidden { visibility: hidden; }
+  .opt-bonus-wrap input { width: 52px; }
 
   /* Order builder */
   .order-builder { display: flex; flex-direction: column; gap: 6px; }
   .order-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: grab; }
+  .order-item.optional-item { border-color: rgba(107,63,160,.4); background: var(--purple-bg); }
   .order-item.dragging { opacity: .3; }
   .order-num { font-size: 11px; font-weight: 600; color: var(--hint); min-width: 18px; }
+  .opt-label { font-size: 10px; background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(107,63,160,.3); padding: 1px 6px; border-radius: 8px; }
+
+  /* Scoring section */
+  .scoring-section { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .scoring-mode-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--bg); transition: background .15s; }
+  .scoring-mode-row:last-child { border-bottom: none; }
+  .scoring-mode-row:hover { background: var(--blue-bg); }
+  .scoring-mode-row input[type=radio] { accent-color: var(--blue); margin: 0; flex-shrink: 0; }
+  .scoring-mode-label { font-size: 13px; font-weight: 500; color: var(--text); min-width: 200px; }
+  .scoring-mode-row label { margin: 0; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .scoring-params { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .scoring-param { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .scoring-param input { width: 64px; padding: 5px 8px; font-size: 12px; }
 
   /* Results table */
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -72,6 +97,9 @@
   .score-low  { background: var(--red-bg);   color: var(--red); }
 
   /* Scenario list */
+  .group-header { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 10px 0 6px; margin-top: 8px; border-bottom: 1px solid var(--border); }
+  .group-header:first-child { margin-top: 0; }
+  .subgroup-header { font-size: 11px; font-weight: 600; color: var(--hint); margin: 8px 0 4px 12px; }
   .scenario-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
   .scenario-row:last-child { border-bottom: none; }
   .scenario-info { flex: 1; }
@@ -136,6 +164,17 @@
       <div class="card-head"><div class="card-title">Nieuw scenario aanmaken</div></div>
       <div class="card-body">
 
+        <div class="form-2col">
+          <div>
+            <label>Groep</label>
+            <input type="text" id="newGroup" placeholder="bijv. Live geluid" oninput="saveFormToStorage()">
+          </div>
+          <div>
+            <label>Subgroep</label>
+            <input type="text" id="newSubgroup" placeholder="bijv. Basis" oninput="saveFormToStorage()">
+          </div>
+        </div>
+
         <div class="form-row">
           <label>Titel</label>
           <input type="text" id="newTitle" placeholder="bijv. PA-installatie sporthal" oninput="saveFormToStorage()">
@@ -147,22 +186,84 @@
         </div>
 
         <div class="form-row">
-          <label>Onderdelen (voeg toe en zet in juiste volgorde)</label>
-          <div class="comp-editor" id="compEditor">
-            <!-- dynamisch gevuld -->
-          </div>
+          <label>Onderdelen</label>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Voeg onderdelen toe. Vink "Bonus" aan voor optionele blokjes die bonuspunten opleveren maar niet verplicht zijn.</p>
+          <div class="comp-editor" id="compEditor"></div>
           <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="addComponent()">+ Onderdeel toevoegen</button>
         </div>
 
         <div class="form-row">
           <label>Juiste volgorde — sleep om te ordenen</label>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Sleep de onderdelen in de correcte signaalketen-volgorde.</p>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Sleep de onderdelen in de correcte volgorde (inclusief bonusblokjes op hun ideale positie).</p>
           <div class="order-builder" id="orderBuilder"></div>
         </div>
 
         <div class="form-row">
           <label>Segmenten (optioneel — groepeert onderdelen voor feedback)</label>
           <textarea id="newSegments" placeholder='bijv: Bronsignaal: mic, kabel&#10;Verwerking: preamp, mixer&#10;Weergave: versterker, luidspreker' oninput="saveFormToStorage()"></textarea>
+        </div>
+
+        <div class="form-row">
+          <label>Puntensysteem</label>
+          <div class="scoring-section" id="scoringSection">
+
+            <div class="scoring-mode-row" onclick="setScoringMode('all-correct')">
+              <input type="radio" name="scoringMode" id="mode-all-correct" value="all-correct">
+              <label for="mode-all-correct">Alles correct of niets</label>
+              <div class="scoring-params">
+                <div class="scoring-param">
+                  Punten als alles correct:
+                  <input type="number" id="param-allCorrectPoints" value="10" min="0" step="0.5" onclick="e => e.stopPropagation()" oninput="saveFormToStorage()">
+                </div>
+              </div>
+            </div>
+
+            <div class="scoring-mode-row" onclick="setScoringMode('connections')">
+              <input type="radio" name="scoringMode" id="mode-connections" value="connections" checked>
+              <label for="mode-connections">Punt per juiste verbinding</label>
+              <div class="scoring-params">
+                <div class="scoring-param">
+                  Per verbinding:
+                  <input type="number" id="param-pointsPerConnection" value="1" min="0" step="0.5" oninput="saveFormToStorage()">
+                </div>
+                <div class="scoring-param">
+                  Bonus alles correct:
+                  <input type="number" id="param-connectionBonus" value="0" min="0" step="0.5" oninput="saveFormToStorage()">
+                </div>
+              </div>
+            </div>
+
+            <div class="scoring-mode-row" onclick="setScoringMode('blocks')">
+              <input type="radio" name="scoringMode" id="mode-blocks" value="blocks">
+              <label for="mode-blocks">Punt per blokje (in- én uitgang correct)</label>
+              <div class="scoring-params">
+                <div class="scoring-param">
+                  Per blokje:
+                  <input type="number" id="param-pointsPerBlock" value="1" min="0" step="0.5" oninput="saveFormToStorage()">
+                </div>
+                <div class="scoring-param">
+                  Bonus alles correct:
+                  <input type="number" id="param-blockBonus" value="0" min="0" step="0.5" oninput="saveFormToStorage()">
+                </div>
+              </div>
+            </div>
+
+            <div class="scoring-mode-row" onclick="setScoringMode('from-start')">
+              <input type="radio" name="scoringMode" id="mode-from-start" value="from-start">
+              <label for="mode-from-start">Punten vanaf start (aaneengesloten correct)</label>
+              <div class="scoring-params">
+                <div class="scoring-param">
+                  Per blokje:
+                  <input type="number" id="param-pointsFromStart" value="1" min="0" step="0.5" oninput="saveFormToStorage()">
+                </div>
+                <div class="scoring-param">
+                  Bonus alles correct:
+                  <input type="number" id="param-fromStartBonus" value="0" min="0" step="0.5" oninput="saveFormToStorage()">
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
 
         <div style="display:flex;gap:10px;margin-top:8px">
@@ -191,7 +292,6 @@
 
 <script>
 const params   = new URLSearchParams(location.search);
-// Lees sessie uit sessionStorage (gezet door server na LTI launch)
 const _sessionStr = sessionStorage.getItem('lti_session') || params.get('session') || '';
 const _session = _sessionStr ? JSON.parse(atob(_sessionStr)) : {};
 const userId   = _session.userId   || params.get('userId') || '';
@@ -219,9 +319,8 @@ async function loadScenarios() {
   const el = document.getElementById('scenariosList');
   el.innerHTML = '<div class="empty-state">Laden…</div>';
   try {
-    const url = '/api/scenarios' + (session ? '?session=' + session : '');
-    const r   = await fetch(url);
-    const d   = await r.json();
+    const r = await fetch('/api/scenarios' + (session ? '?session=' + session : ''));
+    const d = await r.json();
     allScenarios = d.scenarios || [];
     renderScenarios();
   } catch(e) {
@@ -235,18 +334,41 @@ function renderScenarios() {
     el.innerHTML = '<div class="empty-state">Nog geen scenario\'s.</div>';
     return;
   }
-  el.innerHTML = allScenarios.map(s => `
-    <div class="scenario-row">
-      <div class="scenario-info">
-        <div class="scenario-name">${esc(s.title)} <span class="${s.createdBy ? 'custom-badge' : 'default-badge'}">${s.createdBy ? 'Eigen' : 'Standaard'}</span></div>
-        <div class="scenario-meta">${s.components.length} onderdelen &mdash; ${esc(s.description).slice(0,80)}…</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-shrink:0">
-        <button class="btn btn-secondary btn-sm" onclick="copyLink('${esc(s.id)}')">Kopieer link</button>
-        ${s.createdBy ? `<button class="btn btn-danger btn-sm" onclick="deleteScenario('${esc(s.id)}')">Verwijderen</button>` : ''}
-      </div>
-    </div>
-  `).join('');
+
+  // Groepeer per group > subgroup
+  const grouped = {};
+  allScenarios.forEach(s => {
+    const g = s.group || '—';
+    const sg = s.subgroup || '—';
+    if (!grouped[g]) grouped[g] = {};
+    if (!grouped[g][sg]) grouped[g][sg] = [];
+    grouped[g][sg].push(s);
+  });
+
+  let html = '';
+  Object.keys(grouped).sort().forEach(g => {
+    html += `<div class="group-header">${esc(g)}</div>`;
+    Object.keys(grouped[g]).sort().forEach(sg => {
+      if (sg !== '—') html += `<div class="subgroup-header">${esc(sg)}</div>`;
+      grouped[g][sg].forEach(s => {
+        const optCount = (s.components || []).filter(c => c.isOptional).length;
+        const modeLabel = { 'all-correct':'Alles/niets', 'connections':'Per verbinding', 'blocks':'Per blokje', 'from-start':'Vanaf start' }[s.scoring?.mode] || 'Standaard';
+        html += `
+          <div class="scenario-row">
+            <div class="scenario-info">
+              <div class="scenario-name">${esc(s.title)} <span class="${s.createdBy ? 'custom-badge' : 'default-badge'}">${s.createdBy ? 'Eigen' : 'Standaard'}</span></div>
+              <div class="scenario-meta">${s.components.length} onderdelen${optCount ? ` (${optCount} bonus)` : ''} &mdash; ${esc(modeLabel)} &mdash; ${esc(s.description).slice(0,60)}…</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-shrink:0">
+              <button class="btn btn-secondary btn-sm" onclick="copyLink('${esc(s.id)}')">Kopieer link</button>
+              ${s.createdBy ? `<button class="btn btn-danger btn-sm" onclick="deleteScenario('${esc(s.id)}')">Verwijderen</button>` : ''}
+            </div>
+          </div>`;
+      });
+    });
+  });
+
+  el.innerHTML = html;
 }
 
 function copyLink(id) {
@@ -262,13 +384,44 @@ async function deleteScenario(id) {
   } catch(e) { alert('Kon niet verwijderen.'); }
 }
 
-// ── Nieuw scenario ─────────────────────────────────────────────────────────────
+// ── Scoring mode ───────────────────────────────────────────────────────────────
+function setScoringMode(mode) {
+  document.querySelector(`input[name=scoringMode][value="${mode}"]`).checked = true;
+  saveFormToStorage();
+}
+
+function getScoringMode() {
+  return document.querySelector('input[name=scoringMode]:checked')?.value || 'connections';
+}
+
+function getScoringParams() {
+  return {
+    mode: getScoringMode(),
+    allCorrectPoints:    parseFloat(document.getElementById('param-allCorrectPoints').value)    || 10,
+    pointsPerConnection: parseFloat(document.getElementById('param-pointsPerConnection').value) || 1,
+    connectionBonus:     parseFloat(document.getElementById('param-connectionBonus').value)     || 0,
+    pointsPerBlock:      parseFloat(document.getElementById('param-pointsPerBlock').value)      || 1,
+    blockBonus:          parseFloat(document.getElementById('param-blockBonus').value)          || 0,
+    pointsFromStart:     parseFloat(document.getElementById('param-pointsFromStart').value)     || 1,
+    fromStartBonus:      parseFloat(document.getElementById('param-fromStartBonus').value)      || 0,
+  };
+}
+
+// ── Component editor ──────────────────────────────────────────────────────────
 let components = [];
 let orderIds   = [];
 
-function addComponent() {
+function initComponents() {
+  components = [
+    { id: 'comp_' + Date.now() + '_0', label: '', icon: 'speaker', info: '', isOptional: false, optionalBonus: 0 },
+    { id: 'comp_' + Date.now() + '_1', label: '', icon: 'speaker', info: '', isOptional: false, optionalBonus: 0 },
+  ];
+  orderIds = components.map(c => c.id);
+}
+
+function addComponent(prefill) {
   const id = 'comp_' + Date.now();
-  components.push({ id, label: '', icon: 'speaker', info: '' });
+  components.push({ id, label: prefill || '', icon: 'speaker', info: '', isOptional: false, optionalBonus: 0 });
   orderIds.push(id);
   renderCompEditor();
   renderOrderBuilder();
@@ -281,44 +434,77 @@ function renderCompEditor() {
     return;
   }
   el.innerHTML = components.map((c, i) => `
-    <div class="comp-row">
+    <div class="comp-row" id="crow-${c.id}">
       <input type="text" value="${esc(c.label)}" placeholder="Naam onderdeel"
-             oninput="updateComp(${i},'label',this.value)">
+             oninput="updateComp('${c.id}','label',this.value)">
       <input type="text" value="${esc(c.info)}" placeholder="Toelichting (optioneel)"
-             oninput="updateComp(${i},'info',this.value)">
-      <button class="btn btn-danger btn-sm" onclick="removeComp(${i})">✕</button>
+             oninput="updateComp('${c.id}','info',this.value)">
+      <label class="opt-check-wrap" title="Bonusblokje: optioneel onderdeel dat bonuspunten geeft als correct geplaatst">
+        <input type="checkbox" ${c.isOptional ? 'checked' : ''} onchange="updateComp('${c.id}','isOptional',this.checked)">
+        Bonus
+      </label>
+      <div class="opt-bonus-wrap ${c.isOptional ? '' : 'hidden'}">
+        +<input type="number" value="${c.optionalBonus || 0}" min="0" step="0.5"
+                oninput="updateComp('${c.id}','optionalBonus',parseFloat(this.value)||0)"> pt
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeComp('${c.id}')">&#x2715;</button>
     </div>
   `).join('');
 }
 
-function updateComp(i, key, val) {
-  components[i][key] = val;
+function updateComp(id, key, val) {
+  const comp = components.find(c => c.id === id);
+  if (!comp) return;
+  comp[key] = val;
+
+  // Toggle bonus pts visibility
+  if (key === 'isOptional') {
+    const wrap = document.querySelector(`#crow-${id} .opt-bonus-wrap`);
+    if (wrap) wrap.classList.toggle('hidden', !val);
+  }
+
+  // Auto-add new row when typing in last component's label
+  if (key === 'label' && val.trim() && id === components[components.length - 1].id) {
+    const newId = 'comp_' + Date.now();
+    components.push({ id: newId, label: '', icon: 'speaker', info: '', isOptional: false, optionalBonus: 0 });
+    orderIds.push(newId);
+    renderCompEditor();
+  }
+
   renderOrderBuilder();
+  saveFormToStorage();
 }
 
-function removeComp(i) {
-  const id = components[i].id;
-  components.splice(i, 1);
-  orderIds = orderIds.filter(x => x !== id);
+function removeComp(id) {
+  components = components.filter(c => c.id !== id);
+  orderIds   = orderIds.filter(x => x !== id);
+  // Ensure at least 2
+  while (components.length < 2) {
+    const nid = 'comp_' + Date.now() + '_x';
+    components.push({ id: nid, label: '', icon: 'speaker', info: '', isOptional: false, optionalBonus: 0 });
+    orderIds.push(nid);
+  }
   renderCompEditor();
   renderOrderBuilder();
+  saveFormToStorage();
 }
 
 function renderOrderBuilder() {
   const el = document.getElementById('orderBuilder');
-  // Sync orderIds
   orderIds = orderIds.filter(id => components.find(c => c.id === id));
   components.forEach(c => { if (!orderIds.includes(c.id)) orderIds.push(c.id); });
 
   el.innerHTML = orderIds.map((id, i) => {
     const c = components.find(x => x.id === id);
-    return `<div class="order-item" draggable="true"
+    const isOpt = c?.isOptional;
+    return `<div class="order-item ${isOpt ? 'optional-item' : ''}" draggable="true"
                ondragstart="orderDragStart(event,'${id}')"
                ondragover="orderDragOver(event,${i})"
                ondrop="orderDrop(event,${i})">
-      <span class="drag-handle">⠿</span>
+      <span style="color:var(--hint);cursor:grab;font-size:14px;padding:0 4px">&#x2837;</span>
       <span class="order-num">${i + 1}</span>
       <span style="font-size:13px">${esc(c?.label || '(naamloos)')}</span>
+      ${isOpt ? '<span class="opt-label">BONUS</span>' : ''}
     </div>`;
   }).join('');
 }
@@ -333,15 +519,19 @@ function orderDrop(e, i) {
   orderIds.splice(i, 0, dragOrderId);
   dragOrderId = null;
   renderOrderBuilder();
+  saveFormToStorage();
 }
 
 // ── LocalStorage helpers ──────────────────────────────────────────────────────
 function saveFormToStorage() {
   try {
     localStorage.setItem('pet-lti-form', JSON.stringify({
-      title: document.getElementById('newTitle').value,
-      desc:  document.getElementById('newDesc').value,
-      segs:  document.getElementById('newSegments').value,
+      title:    document.getElementById('newTitle').value,
+      desc:     document.getElementById('newDesc').value,
+      segs:     document.getElementById('newSegments').value,
+      group:    document.getElementById('newGroup').value,
+      subgroup: document.getElementById('newSubgroup').value,
+      scoring:  getScoringParams(),
       components, orderIds,
     }));
   } catch(e) {}
@@ -352,10 +542,29 @@ function loadFormFromStorage() {
     const saved = localStorage.getItem('pet-lti-form');
     if (!saved) return;
     const d = JSON.parse(saved);
-    if (d.title) document.getElementById('newTitle').value = d.title;
-    if (d.desc)  document.getElementById('newDesc').value  = d.desc;
-    if (d.segs)  document.getElementById('newSegments').value = d.segs;
-    if (d.components?.length) { components = d.components; orderIds = d.orderIds || []; renderCompEditor(); renderOrderBuilder(); }
+    if (d.title)    document.getElementById('newTitle').value    = d.title;
+    if (d.desc)     document.getElementById('newDesc').value     = d.desc;
+    if (d.segs)     document.getElementById('newSegments').value = d.segs;
+    if (d.group)    document.getElementById('newGroup').value    = d.group;
+    if (d.subgroup) document.getElementById('newSubgroup').value = d.subgroup;
+    if (d.scoring) {
+      const m = d.scoring.mode || 'connections';
+      const radio = document.querySelector(`input[name=scoringMode][value="${m}"]`);
+      if (radio) radio.checked = true;
+      if (d.scoring.allCorrectPoints    != null) document.getElementById('param-allCorrectPoints').value    = d.scoring.allCorrectPoints;
+      if (d.scoring.pointsPerConnection != null) document.getElementById('param-pointsPerConnection').value = d.scoring.pointsPerConnection;
+      if (d.scoring.connectionBonus     != null) document.getElementById('param-connectionBonus').value     = d.scoring.connectionBonus;
+      if (d.scoring.pointsPerBlock      != null) document.getElementById('param-pointsPerBlock').value      = d.scoring.pointsPerBlock;
+      if (d.scoring.blockBonus          != null) document.getElementById('param-blockBonus').value          = d.scoring.blockBonus;
+      if (d.scoring.pointsFromStart     != null) document.getElementById('param-pointsFromStart').value     = d.scoring.pointsFromStart;
+      if (d.scoring.fromStartBonus      != null) document.getElementById('param-fromStartBonus').value      = d.scoring.fromStartBonus;
+    }
+    if (d.components?.length) {
+      components = d.components;
+      orderIds   = d.orderIds || components.map(c => c.id);
+      renderCompEditor();
+      renderOrderBuilder();
+    }
   } catch(e) {}
 }
 
@@ -363,63 +572,76 @@ async function saveScenario() {
   const title = document.getElementById('newTitle').value.trim();
   const desc  = document.getElementById('newDesc').value.trim();
 
-  // Zorg dat orderIds gesynchroniseerd is met components
+  // Sync orderIds
   components.forEach(c => { if (!orderIds.includes(c.id)) orderIds.push(c.id); });
   orderIds = orderIds.filter(id => components.find(c => c.id === id));
 
-  if (!title || !desc || components.length < 2) {
+  // Strip trailing empty components (but keep at least 2)
+  const trimmed = [...components];
+  while (trimmed.length > 2 && !trimmed[trimmed.length - 1].label.trim()) {
+    const lastId = trimmed[trimmed.length - 1].id;
+    trimmed.pop();
+    orderIds = orderIds.filter(id => id !== lastId);
+  }
+
+  const namedComps = trimmed.filter(c => c.label.trim());
+  if (!title || !desc || namedComps.length < 2) {
     alert('Vul een titel, beschrijving en minimaal 2 onderdelen in.');
     return;
   }
 
   // Parse segmenten
-  const segText = document.getElementById('newSegments').value.trim();
+  const segText  = document.getElementById('newSegments').value.trim();
   const segments = segText ? segText.split('\n').filter(Boolean).map(line => {
     const [label, ...rest] = line.split(':');
     const ids = rest.join(':').split(',').map(s => {
       const name = s.trim().toLowerCase();
-      const comp = components.find(c => c.label.toLowerCase().includes(name));
+      const comp = namedComps.find(c => c.label.toLowerCase().includes(name));
       return comp?.id || null;
     }).filter(Boolean);
     return { label: label.trim(), ids };
   }) : [];
 
+  const finalOrder = orderIds.filter(id => namedComps.find(c => c.id === id));
+
   const scenario = {
     title, description: desc,
-    components: components.map(c => ({ ...c, icon: 'speaker' })),
-    correctOrder: orderIds,
+    group:    document.getElementById('newGroup').value.trim(),
+    subgroup: document.getElementById('newSubgroup').value.trim(),
+    components: namedComps.map(c => ({ ...c, icon: 'speaker' })),
+    correctOrder: finalOrder,
     segments,
+    scoring: getScoringParams(),
   };
 
   try {
-    console.log('Opslaan scenario:', scenario);
     const r = await fetch('/api/scenarios', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...scenario, session }),
     });
-    console.log('Response status:', r.status);
     const data = await r.json();
-    console.log('Response data:', data);
     if (!r.ok) throw new Error(data.error || 'Server fout');
     document.getElementById('saveSuccess').classList.add('show');
     setTimeout(() => document.getElementById('saveSuccess').classList.remove('show'), 3000);
     localStorage.removeItem('pet-lti-form');
     resetForm();
-    allScenarios.push({ ...scenario, id: data.scenario?.id || 'local_' + Date.now() });
     loadScenarios();
   } catch(e) {
-    console.error('Save fout:', e);
     alert('Kon niet opslaan: ' + e.message);
   }
 }
 
 function resetForm() {
-  document.getElementById('newTitle').value = '';
-  document.getElementById('newDesc').value = '';
+  document.getElementById('newTitle').value    = '';
+  document.getElementById('newDesc').value     = '';
   document.getElementById('newSegments').value = '';
-  components = []; orderIds = [];
-  renderCompEditor(); renderOrderBuilder();
+  document.getElementById('newGroup').value    = '';
+  document.getElementById('newSubgroup').value = '';
+  document.querySelector('input[name=scoringMode][value="connections"]').checked = true;
+  initComponents();
+  renderCompEditor();
+  renderOrderBuilder();
 }
 
 // ── Resultaten ─────────────────────────────────────────────────────────────────
@@ -444,7 +666,7 @@ async function loadResults() {
             const pct = Math.round((a.normalizedScore || 0) * 100);
             const cls = pct >= 80 ? 'score-high' : pct >= 50 ? 'score-mid' : 'score-low';
             return `<tr>
-              <td>${esc(a.userId)}</td>
+              <td>${esc(a.userName || a.userId)}</td>
               <td>${esc(a.scenarioId)}</td>
               <td><span class="score-pill ${cls}">${pct}%</span></td>
               <td>${new Date(a.submittedAt).toLocaleString('nl-BE')}</td>
