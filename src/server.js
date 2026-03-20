@@ -154,6 +154,24 @@ app.post('/api/scenarios', async (req, res) => {
   }
 });
 
+// ─── API: scenario bijwerken ──────────────────────────────────────────────────
+app.put('/api/scenarios/:id', async (req, res) => {
+  try {
+    const session = getSession(req);
+    if (!session?.isInstructor) return res.status(403).json({ error: 'Niet toegestaan' });
+    const { title, description, components, correctOrder, segments, scoring, group, subgroup } = req.body;
+    const updated = await Scenario.findOneAndUpdate(
+      { id: req.params.id },
+      { title, description, components, correctOrder, segments, scoring, group, subgroup },
+      { new: true }
+    ).lean();
+    if (!updated) return res.status(404).json({ error: 'Niet gevonden' });
+    res.json({ success: true, scenario: updated });
+  } catch (e) {
+    res.status(500).json({ error: 'Kon scenario niet bijwerken' });
+  }
+});
+
 // ─── API: scenario verwijderen ───────────────────────────────────────────────
 app.delete('/api/scenarios/:id', async (req, res) => {
   try {

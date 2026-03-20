@@ -140,7 +140,7 @@
 
 <div class="tabs">
   <div class="tab active" onclick="switchTab('scenarios')">Scenario's beheren</div>
-  <div class="tab" onclick="switchTab('create')">Nieuw scenario</div>
+  <div class="tab" id="tab-create-label" onclick="switchTab('create')">Nieuw scenario</div>
   <div class="tab" onclick="switchTab('results')">Resultaten</div>
 </div>
 
@@ -161,7 +161,10 @@
   <!-- Tab: Nieuw scenario -->
   <div class="tab-panel" id="tab-create">
     <div class="card">
-      <div class="card-head"><div class="card-title">Nieuw scenario aanmaken</div></div>
+      <div class="card-head">
+        <div class="card-title" id="formCardTitle">Nieuw scenario aanmaken</div>
+        <div id="editingBadge" style="display:none;font-size:11px;background:var(--amber-bg);color:var(--amber);border:1px solid rgba(133,79,11,.3);padding:3px 10px;border-radius:20px;font-weight:500">Bewerken</div>
+      </div>
       <div class="card-body">
 
         <div class="form-2col">
@@ -267,7 +270,7 @@
         </div>
 
         <div style="display:flex;gap:10px;margin-top:8px">
-          <button class="btn btn-primary" onclick="saveScenario()">Scenario opslaan</button>
+          <button class="btn btn-primary" id="saveBtn" onclick="saveScenario()">Scenario opslaan</button>
           <button class="btn btn-secondary" onclick="resetForm()">Wissen</button>
         </div>
         <div class="success-msg" id="saveSuccess">Scenario opgeslagen!</div>
@@ -362,6 +365,7 @@ function renderScenarios() {
             <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap">
               <button class="btn btn-secondary btn-sm" onclick="copyLink('${esc(s.id)}','oefenen')" title="Link voor oefensessie">Oefenlink</button>
               <button class="btn btn-secondary btn-sm" onclick="copyLink('${esc(s.id)}','toets')" title="Link voor toetsmodus (geen feedback)">Toetslink</button>
+              <button class="btn btn-secondary btn-sm" onclick="editScenario('${esc(s.id)}')">Bewerken</button>
               ${s.createdBy ? `<button class="btn btn-danger btn-sm" onclick="deleteScenario('${esc(s.id)}')">Verwijderen</button>` : ''}
             </div>
           </div>`;
@@ -422,6 +426,7 @@ function getScoringParams() {
 // ── Component editor ──────────────────────────────────────────────────────────
 let components = [];
 let orderIds   = [];
+let editingId  = null; // null = nieuw scenario, anders = id van te bewerken scenario
 
 function initComponents() {
   components = [
@@ -580,6 +585,62 @@ function loadFormFromStorage() {
   } catch(e) {}
 }
 
+function editScenario(id) {
+  const s = allScenarios.find(s => s.id === id);
+  if (!s) return;
+
+  editingId = id;
+
+  // Vul formulier in
+  document.getElementById('newTitle').value    = s.title    || '';
+  document.getElementById('newDesc').value     = s.description || '';
+  document.getElementById('newGroup').value    = s.group    || '';
+  document.getElementById('newSubgroup').value = s.subgroup || '';
+
+  // Segmenten terug naar tekstformaat
+  if (s.segments?.length) {
+    document.getElementById('newSegments').value = s.segments.map(seg => {
+      const names = seg.ids.map(id => s.components.find(c => c.id === id)?.label || id);
+      return `${seg.label}: ${names.join(', ')}`;
+    }).join('\n');
+  } else {
+    document.getElementById('newSegments').value = '';
+  }
+
+  // Scoring
+  if (s.scoring) {
+    const m = s.scoring.mode || 'connections';
+    const radio = document.querySelector(`input[name=scoringMode][value="${m}"]`);
+    if (radio) radio.checked = true;
+    if (s.scoring.allCorrectPoints    != null) document.getElementById('param-allCorrectPoints').value    = s.scoring.allCorrectPoints;
+    if (s.scoring.pointsPerConnection != null) document.getElementById('param-pointsPerConnection').value = s.scoring.pointsPerConnection;
+    if (s.scoring.connectionBonus     != null) document.getElementById('param-connectionBonus').value     = s.scoring.connectionBonus;
+    if (s.scoring.pointsPerBlock      != null) document.getElementById('param-pointsPerBlock').value      = s.scoring.pointsPerBlock;
+    if (s.scoring.blockBonus          != null) document.getElementById('param-blockBonus').value          = s.scoring.blockBonus;
+    if (s.scoring.pointsFromStart     != null) document.getElementById('param-pointsFromStart').value     = s.scoring.pointsFromStart;
+    if (s.scoring.fromStartBonus      != null) document.getElementById('param-fromStartBonus').value      = s.scoring.fromStartBonus;
+  }
+
+  // Onderdelen
+  components = s.components.map(c => ({ ...c }));
+  // Voeg lege rij toe aan einde
+  components.push({ id: 'comp_' + Date.now(), label: '', icon: 'speaker', info: '', isOptional: false, optionalBonus: 0 });
+  orderIds = [...(s.correctOrder || [])];
+  // Zorg dat alle comp-ids in orderIds zitten
+  components.forEach(c => { if (!orderIds.includes(c.id)) orderIds.push(c.id); });
+
+  renderCompEditor();
+  renderOrderBuilder();
+
+  // UI aanpassen naar bewerkmode
+  document.getElementById('formCardTitle').textContent = 'Scenario bewerken';
+  document.getElementById('editingBadge').style.display = 'block';
+  document.getElementById('saveBtn').textContent = 'Wijzigingen opslaan';
+  document.getElementById('tab-create-label').textContent = 'Scenario bewerken';
+
+  switchTab('create');
+}
+
 async function saveScenario() {
   const title = document.getElementById('newTitle').value.trim();
   const desc  = document.getElementById('newDesc').value.trim();
@@ -627,13 +688,17 @@ async function saveScenario() {
   };
 
   try {
-    const r = await fetch('/api/scenarios', {
-      method: 'POST',
+    const isEdit = !!editingId;
+    const url    = isEdit ? `/api/scenarios/${editingId}` : '/api/scenarios';
+    const method = isEdit ? 'PUT' : 'POST';
+    const r = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...scenario, session }),
     });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || 'Server fout');
+    document.getElementById('saveSuccess').textContent = isEdit ? 'Wijzigingen opgeslagen!' : 'Scenario opgeslagen!';
     document.getElementById('saveSuccess').classList.add('show');
     setTimeout(() => document.getElementById('saveSuccess').classList.remove('show'), 3000);
     localStorage.removeItem('pet-lti-form');
@@ -645,12 +710,26 @@ async function saveScenario() {
 }
 
 function resetForm() {
+  editingId = null;
   document.getElementById('newTitle').value    = '';
   document.getElementById('newDesc').value     = '';
   document.getElementById('newSegments').value = '';
   document.getElementById('newGroup').value    = '';
   document.getElementById('newSubgroup').value = '';
   document.querySelector('input[name=scoringMode][value="connections"]').checked = true;
+  // Reset scoring params naar defaults
+  document.getElementById('param-allCorrectPoints').value    = 10;
+  document.getElementById('param-pointsPerConnection').value = 1;
+  document.getElementById('param-connectionBonus').value     = 0;
+  document.getElementById('param-pointsPerBlock').value      = 1;
+  document.getElementById('param-blockBonus').value          = 0;
+  document.getElementById('param-pointsFromStart').value     = 1;
+  document.getElementById('param-fromStartBonus').value      = 0;
+  // Reset UI labels
+  document.getElementById('formCardTitle').textContent     = 'Nieuw scenario aanmaken';
+  document.getElementById('editingBadge').style.display    = 'none';
+  document.getElementById('saveBtn').textContent           = 'Scenario opslaan';
+  document.getElementById('tab-create-label').textContent  = 'Nieuw scenario';
   initComponents();
   renderCompEditor();
   renderOrderBuilder();
