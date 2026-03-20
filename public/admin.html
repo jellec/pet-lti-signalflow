@@ -122,10 +122,10 @@
   .action-toggle {
     width: 30px; height: 30px; border-radius: var(--radius-sm);
     border: 1px solid var(--border2); background: var(--surface);
-    cursor: pointer; font-size: 18px; font-weight: 700;
+    cursor: pointer; font-size: 14px; font-weight: 400;
     display: flex; align-items: center; justify-content: center;
-    color: var(--muted); line-height: 1; letter-spacing: .05em;
-    padding-bottom: 4px; flex-shrink: 0;
+    color: var(--muted); display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
   }
   .action-toggle:hover { background: var(--bg); color: var(--text); }
   .action-dropdown {
@@ -422,7 +422,9 @@ function renderScenarios() {
               ${s.createdBy ? `<button class="icon-btn danger" onclick="deleteScenario('${esc(s.id)}')" title="Verwijderen">
                 <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
               </button>` : ''}
-              <button class="action-toggle" onclick="toggleMenu('${esc(s.id)}');event.stopPropagation()" title="Meer opties">···</button>
+              <button class="action-toggle" onclick="toggleMenu('${esc(s.id)}');event.stopPropagation()" title="Meer opties">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>
+              </button>
               <div class="action-dropdown" id="menu-${esc(s.id)}">
                 <button onclick="copyLink('${esc(s.id)}','oefenen');closeMenus()">
                   <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
@@ -573,7 +575,8 @@ function renderCompEditor() {
   el.innerHTML = components.map((c, i) => `
     <div class="comp-row" id="crow-${c.id}">
       <input type="text" value="${esc(c.label)}" placeholder="Naam onderdeel"
-             oninput="updateComp('${c.id}','label',this.value)">
+             oninput="updateComp('${c.id}','label',this.value)"
+             onblur="onCompLabelBlur('${c.id}')">
       <input type="text" value="${esc(c.info)}" placeholder="Toelichting (optioneel)"
              oninput="updateComp('${c.id}','info',this.value)">
       <label class="opt-check-wrap" title="Bonusblokje: optioneel onderdeel dat bonuspunten geeft als correct geplaatst">
@@ -600,16 +603,22 @@ function updateComp(id, key, val) {
     if (wrap) wrap.classList.toggle('hidden', !val);
   }
 
-  // Auto-add new row when typing in last component's label
-  if (key === 'label' && val.trim() && id === components[components.length - 1].id) {
+  renderOrderBuilder();
+  saveFormToStorage();
+}
+
+function onCompLabelBlur(id) {
+  const comp = components.find(c => c.id === id);
+  if (!comp) return;
+  // Auto-add new row when leaving the last component's label field (if it has content)
+  if (id === components[components.length - 1].id && comp.label.trim()) {
     const newId = 'comp_' + Date.now();
     components.push({ id: newId, label: '', icon: 'speaker', info: '', isOptional: false, optionalBonus: 0 });
     orderIds.push(newId);
     renderCompEditor();
+    renderOrderBuilder();
+    saveFormToStorage();
   }
-
-  renderOrderBuilder();
-  saveFormToStorage();
 }
 
 function removeComp(id) {
