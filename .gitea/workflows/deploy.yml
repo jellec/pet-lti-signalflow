@@ -15,11 +15,12 @@ jobs:
         run: |
           rm -rf /tmp/pet-lti-deploy
           mkdir /tmp/pet-lti-deploy
-          wget -q "http://gitea:3000/jellec/pet-lti/archive/main.tar.gz" \
-               -O /tmp/pet-lti-deploy/repo.tar.gz
+          wget -q --header="Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+              "http://gitea:3000/jellec/pet-lti/archive/main.tar.gz" \
+              -O /tmp/pet-lti-deploy/repo.tar.gz
           tar xzf /tmp/pet-lti-deploy/repo.tar.gz \
-               --strip-components=1 \
-               -C /tmp/pet-lti-deploy
+              --strip-components=1 \
+              -C /tmp/pet-lti-deploy
 
       - name: Kopieer bestanden naar stack map
         run: |
