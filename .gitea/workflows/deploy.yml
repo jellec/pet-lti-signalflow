@@ -8,13 +8,18 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: host
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          server_url: http://gitea:3000
+      - name: Download repo van Gitea
+        run: |
+          rm -rf /tmp/pet-lti-deploy
+          mkdir /tmp/pet-lti-deploy
+          wget -q "http://gitea:3000/jellec/pet-lti/archive/main.tar.gz" \
+               -O /tmp/pet-lti-deploy/repo.tar.gz
+          tar xzf /tmp/pet-lti-deploy/repo.tar.gz \
+               --strip-components=1 \
+               -C /tmp/pet-lti-deploy
 
       - name: Kopieer bestanden naar stack map
         run: |
@@ -22,7 +27,7 @@ jobs:
                     --exclude='node_modules' \
                     --exclude='.env' \
                     --exclude='mongo-data' \
-                    /workspace/ \
+                    /tmp/pet-lti-deploy/ \
                     /volume1/docker/stack-9-pet-lti/
 
       - name: Herstel bestandseigenaar
