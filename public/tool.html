@@ -58,8 +58,8 @@
   }
   .header-left  { display: flex; align-items: center; gap: 12px; }
   .header-right { display: flex; align-items: center; gap: 10px; }
-  .logo { width: 28px; height: 28px; background: var(--text); border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .logo svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .logo { width: 28px; height: 28px; border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+  .logo img { width: 28px; height: 28px; display: block; }
   .app-title  { font-size: 15px; font-weight: 600; color: var(--text); }
   .user-badge { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; }
   .mode-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
@@ -257,9 +257,7 @@
 
 <header class="header">
   <div class="header-left">
-    <div class="logo">
-      <svg viewBox="0 0 16 16"><rect x="0.75" y="5" width="3.5" height="6" rx="0.75"/><path d="M4.25 8h2M5 6.5l1.5 1.5-1.5 1.5"/><rect x="6.25" y="5" width="3.5" height="6" rx="0.75"/><path d="M9.75 8h2M10.25 6.5l1.5 1.5-1.5 1.5"/><rect x="11.75" y="5" width="3.5" height="6" rx="0.75"/></svg>
-    </div>
+    <div class="logo"><img src="/favicon.svg" alt=""></div>
     <span class="app-title">Audio Workflow PET</span>
     <span class="mode-badge" id="modeBadge">Oefenen</span>
   </div>
