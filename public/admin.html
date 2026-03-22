@@ -16,6 +16,25 @@
     --purple-bg: #f3eeff; --purple: #6b3fa0;
     --radius: 10px; --radius-sm: 6px;
   }
+  [data-theme="dark"] {
+    --bg:        #111110;
+    --surface:   #1c1c1a;
+    --border:    #2e2e2b;
+    --border2:   #3d3d39;
+    --text:      #e8e6e1;
+    --muted:     #8a8880;
+    --hint:      #5a5955;
+    --blue-bg:   #0d1f35;
+    --blue:      #5b9bd5;
+    --green-bg:  #0e1f06;
+    --green:     #6db83a;
+    --red-bg:    #220d0d;
+    --red:       #d96060;
+    --amber-bg:  #1f1500;
+    --amber:     #d4913a;
+    --purple-bg: #180e2a;
+    --purple:    #a57dd4;
+  }
   body { background: var(--bg); color: var(--text); font-family: system-ui,-apple-system,sans-serif; min-height: 100vh; }
 
   .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
@@ -25,6 +44,9 @@
   .app-title { font-size: 15px; font-weight: 600; }
   .role-badge { font-size: 11px; background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(133,79,11,.3); padding: 3px 10px; border-radius: 20px; font-weight: 500; }
   .user-badge { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; }
+  .theme-btn { width: 30px; height: 30px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); cursor: pointer; color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s, color .15s; }
+  .theme-btn:hover { background: var(--bg); color: var(--text); }
+  .theme-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 
   .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface); padding: 0 24px; }
   .tab { padding: 12px 20px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
@@ -176,6 +198,9 @@
     <span class="app-title">Audio Workflow PET Podium-en eventtechniek PETTERDEPET</span>
     <span class="role-badge">Docent</span>
   </div>
+  <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Donkere/lichte modus">
+    <svg id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
   <span class="user-badge" id="userBadge">Laden…</span>
 </header>
 
@@ -341,6 +366,24 @@
 </div>
 
 <script>
+// ── Dark mode ──────────────────────────────────────────────────────────────────
+(function() {
+  if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+})();
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  localStorage.setItem('theme', dark ? 'light' : 'dark');
+  updateThemeIcon();
+}
+function updateThemeIcon() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.getElementById('themeIcon').innerHTML = dark
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+}
+document.addEventListener('DOMContentLoaded', updateThemeIcon);
+
 const params   = new URLSearchParams(location.search);
 const _sessionStr = sessionStorage.getItem('lti_session') || params.get('session') || '';
 const _session = _sessionStr ? JSON.parse(atob(_sessionStr)) : {};
