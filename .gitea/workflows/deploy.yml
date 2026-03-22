@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          server_url: http://gitea:3000
 
       - name: Kopieer bestanden naar stack map
         run: |
