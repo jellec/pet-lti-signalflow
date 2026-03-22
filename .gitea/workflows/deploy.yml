@@ -24,12 +24,11 @@ jobs:
 
       - name: Kopieer bestanden naar stack map
         run: |
-          rsync -av --exclude='.git' \
-                    --exclude='node_modules' \
-                    --exclude='.env' \
-                    --exclude='mongo-data' \
-                    /tmp/pet-lti-deploy/ \
-                    /volume1/docker/stack-9-pet-lti/
+          cp -r /tmp/pet-lti-deploy/src /volume1/docker/stack-9-pet-lti/
+          cp -r /tmp/pet-lti-deploy/public /volume1/docker/stack-9-pet-lti/
+          cp -r /tmp/pet-lti-deploy/scenarios /volume1/docker/stack-9-pet-lti/
+          cp /tmp/pet-lti-deploy/package.json /volume1/docker/stack-9-pet-lti/
+          cp /tmp/pet-lti-deploy/docker-compose.yaml /volume1/docker/stack-9-pet-lti/ 2>/dev/null || true
 
       - name: Herstel bestandseigenaar
         run: |
