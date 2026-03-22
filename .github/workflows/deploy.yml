@@ -2,12 +2,11 @@ name: Deploy naar NAS
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   deploy:
-    runs-on: [self-hosted, nas]
+    runs-on: ubuntu-latest  # Gitea runner label
 
     steps:
       - name: Checkout code
@@ -19,10 +18,10 @@ jobs:
                     --exclude='node_modules' \
                     --exclude='.env' \
                     --exclude='mongo-data' \
-                    $GITHUB_WORKSPACE/ \
+                    ./ \
                     /volume1/docker/stack-9-pet-lti/
 
-      - name: Herstel bestandseigenaar (niet mongo-data)
+      - name: Herstel bestandseigenaar
         run: |
           chown -R 1000:10 /volume1/docker/stack-9-pet-lti/src
           chown -R 1000:10 /volume1/docker/stack-9-pet-lti/public
