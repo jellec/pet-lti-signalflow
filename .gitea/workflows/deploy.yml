@@ -37,7 +37,8 @@ jobs:
           chown -R 1000:10 /volume1/docker/stack-9-pet-lti/scenarios
 
       - name: Herstart app container
-        run: docker restart pet-lti-app
+        run: |
+          /usr/bin/docker restart pet-lti-app
 
       - name: Wacht tot container gezond is
         run: sleep 5
