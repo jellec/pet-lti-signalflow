@@ -15,7 +15,7 @@ jobs:
         run: |
           rm -rf /tmp/pet-lti-deploy
           mkdir /tmp/pet-lti-deploy
-          wget -q --header="Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+          wget -q --header="Authorization: token ${{ secrets.TOKEN_GITEA_TOKEN }}" \
               "http://gitea:3000/jellec/pet-lti/archive/main.tar.gz" \
               -O /tmp/pet-lti-deploy/repo.tar.gz
           tar xzf /tmp/pet-lti-deploy/repo.tar.gz \
