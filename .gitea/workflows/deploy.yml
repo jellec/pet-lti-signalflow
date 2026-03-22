@@ -6,43 +6,60 @@ on:
       - main
   workflow_dispatch:
 
+# ============================================================
+# Vereiste Gitea Variables (repo → Settings → Variables):
+#
+#   NAS_IP          = 192.168.10.25
+#   STACK_PATH      = /volume1/docker/stack-9-pet-lti
+#   APP_CONTAINER   = pet-lti-app
+#   URL_GITEA       = http://gitea:3000
+#   USER_GITEA      = jellec
+#   REPO_NAME       = pet-lti
+#
+# Vereiste Gitea Secrets (repo → Settings → Secrets):
+#
+#   TOKEN_GITEA_TOKEN = <Gitea access token met read:repository>
+# ============================================================
+
 jobs:
   deploy:
     runs-on: host
 
     steps:
+      - name: Installeer tools
+        run: apk add --no-cache docker-cli curl rsync
+
       - name: Download repo van Gitea
         run: |
           rm -rf /tmp/pet-lti-deploy
           mkdir /tmp/pet-lti-deploy
           wget -q --header="Authorization: token ${{ secrets.TOKEN_GITEA_TOKEN }}" \
-              "http://gitea:3000/jellec/pet-lti/archive/main.tar.gz" \
-              -O /tmp/pet-lti-deploy/repo.tar.gz
+               "${{ vars.URL_GITEA }}/${{ vars.USER_GITEA }}/${{ vars.REPO_NAME }}/archive/main.tar.gz" \
+               -O /tmp/pet-lti-deploy/repo.tar.gz
           tar xzf /tmp/pet-lti-deploy/repo.tar.gz \
-              --strip-components=1 \
-              -C /tmp/pet-lti-deploy
+               --strip-components=1 \
+               -C /tmp/pet-lti-deploy
 
       - name: Kopieer bestanden naar stack map
         run: |
-          cp -r /tmp/pet-lti-deploy/src /volume1/docker/stack-9-pet-lti/
-          cp -r /tmp/pet-lti-deploy/public /volume1/docker/stack-9-pet-lti/
-          cp -r /tmp/pet-lti-deploy/scenarios /volume1/docker/stack-9-pet-lti/
-          cp /tmp/pet-lti-deploy/package.json /volume1/docker/stack-9-pet-lti/
-          cp /tmp/pet-lti-deploy/docker-compose.yaml /volume1/docker/stack-9-pet-lti/ 2>/dev/null || true
+          rsync -av --exclude='.git' \
+                    --exclude='node_modules' \
+                    --exclude='.env' \
+                    --exclude='mongo-data' \
+                    /tmp/pet-lti-deploy/ \
+                    ${{ vars.STACK_PATH }}/
 
       - name: Herstel bestandseigenaar
         run: |
-          chown -R 1000:10 /volume1/docker/stack-9-pet-lti/src
-          chown -R 1000:10 /volume1/docker/stack-9-pet-lti/public
-          chown -R 1000:10 /volume1/docker/stack-9-pet-lti/scenarios
+          chown -R 1000:10 ${{ vars.STACK_PATH }}/src
+          chown -R 1000:10 ${{ vars.STACK_PATH }}/public
+          chown -R 1000:10 ${{ vars.STACK_PATH }}/scenarios
 
       - name: Herstart app container
-        run: |
-          apk add --no-cache docker-cli
-          docker -H unix:///var/run/docker.sock restart pet-lti-app
+        run: docker -H unix:///var/run/docker.sock restart ${{ vars.APP_CONTAINER }}
 
       - name: Wacht tot container gezond is
         run: sleep 5
 
       - name: Healthcheck
-        run: curl -f http://192.168.10.25:3000/health || exit 1
+        run: curl -f http://${{ vars.NAS_IP }}:3000/health || exit 1
