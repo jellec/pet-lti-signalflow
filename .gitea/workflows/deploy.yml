@@ -38,7 +38,10 @@ jobs:
 
       - name: Herstart app container
         run: |
-          /usr/bin/docker restart pet-lti-app
+          wget -q --unix-socket /var/run/docker.sock \
+              -O- \
+              "http://localhost/containers/pet-lti-app/restart" \
+              --method=POST
 
       - name: Wacht tot container gezond is
         run: sleep 5
