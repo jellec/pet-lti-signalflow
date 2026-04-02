@@ -20,7 +20,8 @@
         "titleBar.inactiveBackground": "#94392d99",
         "titleBar.inactiveForeground": "#e7e7e799"
     },
-    "peacock.color": "#94392d"
+    "peacock.color": "#94392d",
+    "jelle":"test"
 
     
 }
