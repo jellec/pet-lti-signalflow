@@ -24,7 +24,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: host
+    runs-on: ubuntu-latest #host
 
     steps:
       - name: Installeer tools
