@@ -142,7 +142,7 @@ custom_scenario_id=live-basis
 
 Op de NAS:
 ```bash
-cd /volume1/docker/pet-1-lti
+cd /volume1/docker/stack-pet-1-lti
 git pull
 docker restart pet-lti-app
 ```
@@ -153,8 +153,8 @@ docker restart pet-lti-app
 
 Dagelijks backuppen:
 ```bash
-/volume1/docker/stack-8-pet-lti/.env
-/volume1/docker/stack-8-pet-lti/mongo-data/
+/volume1/docker/stack-pet-1-lti/.env
+/volume1/docker/stack-pet-1-lti/mongo-data/
 ```
 
 MongoDB dump:

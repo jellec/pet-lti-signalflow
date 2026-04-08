@@ -10,7 +10,7 @@ on:
 # Vereiste Gitea Variables (repo → Settings → Variables):
 #
 #   NAS_IP          = 192.168.10.25
-#   STACK_PATH      = /volume1/docker/stack-9-pet-lti
+#   STACK_PATH      = /volume1/docker/stack-pet-1-lti
 #   APP_CONTAINER   = pet-lti-app
 #   URL_GITEA       = http://gitea:3000
 #   USER_GITEA      = jellec
