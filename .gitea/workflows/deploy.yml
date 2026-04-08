@@ -21,57 +21,6 @@
 #    
 # ============================================================
 
-# name: Deploy naar NAS
-
-# on:
-#   push:
-#     branches: [main]
-#   workflow_dispatch:
-
-# jobs:
-#   deploy:
-#     runs-on: host
-
-#     steps:
-#       - name: Download repo van Gitea
-#         run: |
-#           rm -rf /tmp/pet-lti-deploy
-#           mkdir -p /tmp/pet-lti-deploy
-#           wget -q --header="Authorization: token ${{ secrets.TOKEN_GITEA_TOKEN }}" \
-#                "http://gitea:3000/jellec/pet-lti/archive/main.tar.gz" \
-#                -O /tmp/pet-lti-deploy/repo.tar.gz
-#           tar xzf /tmp/pet-lti-deploy/repo.tar.gz \
-#                --strip-components=1 \
-#                -C /tmp/pet-lti-deploy
-
-#       - name: Kopieer bestanden naar stack map
-#         run: |
-#           find /volume1/docker/stack-pet-1-lti/ -mindepth 1 \
-#             -not -path '*/mongo-data*' \
-#             -not -path '*/.env' \
-#             -delete
-          
-#           cp -r /tmp/pet-lti-deploy/. /volume1/docker/stack-pet-1-lti/
-          
-#           rm -rf /volume1/docker/stack-pet-1-lti/{node_modules,.git,.gitea}
-
-#       - name: Herstel bestandseigenaar
-#         run: |
-#           chown -R 1000:10 /volume1/docker/stack-pet-1-lti/src
-#           chown -R 1000:10 /volume1/docker/stack-pet-1-lti/public
-#           chown -R 1000:10 /volume1/docker/stack-pet-1-lti/scenarios
-
-#       - name: Herstart app container
-#         run: docker restart pet-lti-app
-
-#       - name: Healthcheck
-#         run: |
-#           sleep 5
-#           wget -q -O- http://192.168.10.25:3000/health || exit 1
-
-
-
-
 name: Deploy naar NAS
 
 on:
@@ -84,12 +33,6 @@ jobs:
     runs-on: host
 
     steps:
-      - name: Installeer tools met retry
-        run: |
-          for i in 1 2 3; do
-            apk add --no-cache rsync && break || sleep 2
-          done
-
       - name: Download repo van Gitea
         run: |
           rm -rf /tmp/pet-lti-deploy
@@ -103,13 +46,14 @@ jobs:
 
       - name: Kopieer bestanden naar stack map
         run: |
-          rsync -av --delete \
-                    --exclude='.git' \
-                    --exclude='node_modules' \
-                    --exclude='.env' \
-                    --exclude='mongo-data' \
-                    /tmp/pet-lti-deploy/ \
-                    /volume1/docker/stack-pet-1-lti/
+          find /volume1/docker/stack-pet-1-lti/ -mindepth 1 \
+            -not -path '*/mongo-data*' \
+            -not -path '*/.env' \
+            -delete
+          
+          cp -r /tmp/pet-lti-deploy/. /volume1/docker/stack-pet-1-lti/
+          
+          rm -rf /volume1/docker/stack-pet-1-lti/{node_modules,.git,.gitea}
 
       - name: Herstel bestandseigenaar
         run: |
