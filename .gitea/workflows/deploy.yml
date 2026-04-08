@@ -33,7 +33,9 @@ jobs:
 
     steps:
       - name: Installeer tools
-        run: apk add --no-cache curl rsync
+        #run: apk add --no-cache curl rsync
+        run: apk add --no-cache docker-cli curl rsync
+
 
       - name: Download repo van Gitea
         run: |
