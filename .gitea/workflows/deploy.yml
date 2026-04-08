@@ -31,12 +31,12 @@ jobs:
 
       - name: Kopieer bestanden naar stack map
         run: |
-          rsync -av --exclude='.git' \
-                    --exclude='node_modules' \
-                    --exclude='.env' \
-                    --exclude='mongo-data' \
-                    /tmp/pet-lti-deploy/ \
-                    /volume1/docker/stack-pet-1-lti/
+          /usr/bin/rsync -av --exclude='.git' \
+                        --exclude='node_modules' \
+                        --exclude='.env' \
+                        --exclude='mongo-data' \
+                        /tmp/pet-lti-deploy/ \
+                        /volume1/docker/stack-pet-1-lti/
 
       - name: Herstel bestandseigenaar
         run: |
