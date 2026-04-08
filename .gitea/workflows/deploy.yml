@@ -8,7 +8,7 @@ on:
 # ============================================================
 # Vereiste Gitea Secrets (repo → Settings → Secrets):
 #
-#   GITEA_TOKEN = <Gitea access token met read:repository>
+# TOKEN_GITEA_TOKEN = <Gitea access token met read:repository>
 # ============================================================
 
 jobs:
