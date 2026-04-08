@@ -53,7 +53,7 @@ APP_URL=https://pet-lti.fjhome.eu
 TIMEZONE=Europe/Brussels
 NAS_LOCAL_IP=192.168.10.25
 LTI_KEY=pet-lti-key
-LTI_SECRET=VERVANG_MET_STERK_WACHTWOORD
+LTI_SECRET=AMn5yj7Zf/bMOhEPCnZm1szDYORIvUotiduNKmrg9D0=
 MONGODB_URI=mongodb://pet-lti-mongo:27017/pet-lti
 ```
 
@@ -142,7 +142,7 @@ custom_scenario_id=live-basis
 
 Op de NAS:
 ```bash
-cd /volume1/docker/stack-8-pet-lti
+cd /volume1/docker/pet-1-lti
 git pull
 docker restart pet-lti-app
 ```
