@@ -9,6 +9,22 @@ on:
 # Vereiste Gitea Secrets (repo → Settings → Secrets):
 #
 # TOKEN_GITEA_TOKEN = <Gitea access token met read:repository>
+#
+# In Gitea:
+#   Repo → Settings → Secrets
+#     Wat is de exacte naam van de secret?
+#     Token heeft permissions?
+#   Maak nieuwe token:
+#     Gitea → User Settings (rechtsboven) → Applications → Generate New Token
+#       Name: workflow-deploy
+#       Scopes: ✅ read:repository
+#       Generate
+#       Copy token
+#   Add secret in repo:
+#     Repo → Settings → Secrets → Add Secret
+#     Name: TOKEN_GITEA_TOKEN
+#     Value: [geplakte token]
+#    
 # ============================================================
 
 jobs:
@@ -16,8 +32,9 @@ jobs:
     runs-on: host
 
     steps:
-      # SKIP installeer tools - host heeft al rsync/docker/curl
-      
+      - name: Installeer tools
+        run: apk add --no-cache docker-cli curl rsync
+
       - name: Download repo van Gitea
         run: |
           rm -rf /tmp/pet-lti-deploy
@@ -31,12 +48,12 @@ jobs:
 
       - name: Kopieer bestanden naar stack map
         run: |
-          /usr/bin/rsync -av --exclude='.git' \
-                        --exclude='node_modules' \
-                        --exclude='.env' \
-                        --exclude='mongo-data' \
-                        /tmp/pet-lti-deploy/ \
-                        /volume1/docker/stack-pet-1-lti/
+          rsync -av --exclude='.git' \
+                    --exclude='node_modules' \
+                    --exclude='.env' \
+                    --exclude='mongo-data' \
+                    /tmp/pet-lti-deploy/ \
+                    /volume1/docker/stack-pet-1-lti/
 
       - name: Herstel bestandseigenaar
         run: |
@@ -45,7 +62,7 @@ jobs:
           chown -R 1000:10 /volume1/docker/stack-pet-1-lti/scenarios
 
       - name: Herstart app container
-        run: docker restart pet-lti-app
+        run: docker -H unix:///var/run/docker.sock restart pet-lti-app
 
       - name: Wacht tot container gezond is
         run: sleep 5
