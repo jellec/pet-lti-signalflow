@@ -1,9 +1,3 @@
-name: Deploy naar NAS
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
 
 # ============================================================
 # Vereiste Gitea Secrets (repo → Settings → Secrets):
@@ -27,16 +21,18 @@ on:
 #    
 # ============================================================
 
+name: Deploy naar NAS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
 jobs:
   deploy:
     runs-on: host
 
     steps:
-      - name: Installeer tools
-        #run: apk add --no-cache curl rsync
-        run: apk add --no-cache docker-cli curl rsync
-
-
       - name: Download repo van Gitea
         run: |
           rm -rf /tmp/pet-lti-deploy
@@ -50,12 +46,14 @@ jobs:
 
       - name: Kopieer bestanden naar stack map
         run: |
-          rsync -av --exclude='.git' \
-                    --exclude='node_modules' \
-                    --exclude='.env' \
-                    --exclude='mongo-data' \
-                    /tmp/pet-lti-deploy/ \
-                    /volume1/docker/stack-pet-1-lti/
+          find /volume1/docker/stack-pet-1-lti/ -mindepth 1 \
+            -not -path '*/mongo-data*' \
+            -not -path '*/.env' \
+            -delete
+          
+          cp -r /tmp/pet-lti-deploy/. /volume1/docker/stack-pet-1-lti/
+          
+          rm -rf /volume1/docker/stack-pet-1-lti/{node_modules,.git,.gitea}
 
       - name: Herstel bestandseigenaar
         run: |
@@ -64,10 +62,9 @@ jobs:
           chown -R 1000:10 /volume1/docker/stack-pet-1-lti/scenarios
 
       - name: Herstart app container
-        run: docker -H unix:///var/run/docker.sock restart pet-lti-app
-
-      - name: Wacht tot container gezond is
-        run: sleep 5
+        run: docker restart pet-lti-app
 
       - name: Healthcheck
-        run: curl -f http://192.168.10.25:3000/health || exit 1
+        run: |
+          sleep 5
+          wget -q -O- http://192.168.10.25:3000/health || exit 1
