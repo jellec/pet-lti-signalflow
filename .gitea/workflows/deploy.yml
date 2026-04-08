@@ -2,40 +2,28 @@ name: Deploy naar NAS
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 # ============================================================
-# Vereiste Gitea Variables (repo → Settings → Variables):
-#
-#   NAS_IP          = 192.168.10.25
-#   STACK_PATH      = /volume1/docker/stack-pet-1-lti
-#   APP_CONTAINER   = pet-lti-app
-#   URL_GITEA       = http://gitea:3000
-#   USER_GITEA      = jellec
-#   REPO_NAME       = pet-lti
-#
 # Vereiste Gitea Secrets (repo → Settings → Secrets):
 #
-#   TOKEN_GITEA_TOKEN = <Gitea access token met read:repository>
+#   GITEA_TOKEN = <Gitea access token met read:repository>
 # ============================================================
-
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest #host
+    runs-on: host
 
     steps:
-      - name: Installeer tools
-        run: apk add --no-cache docker-cli curl rsync
-
+      # SKIP installeer tools - host heeft al rsync/docker/curl
+      
       - name: Download repo van Gitea
         run: |
           rm -rf /tmp/pet-lti-deploy
-          mkdir /tmp/pet-lti-deploy
-          wget -q --header="Authorization: token ${{ secrets.TOKEN_GITEA_TOKEN }}" \
-               "${{ vars.URL_GITEA }}/${{ vars.USER_GITEA }}/${{ vars.REPO_NAME }}/archive/main.tar.gz" \
+          mkdir -p /tmp/pet-lti-deploy
+          wget -q --header="Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+               "http://gitea:3000/jellec/pet-lti/archive/main.tar.gz" \
                -O /tmp/pet-lti-deploy/repo.tar.gz
           tar xzf /tmp/pet-lti-deploy/repo.tar.gz \
                --strip-components=1 \
@@ -48,19 +36,19 @@ jobs:
                     --exclude='.env' \
                     --exclude='mongo-data' \
                     /tmp/pet-lti-deploy/ \
-                    ${{ vars.STACK_PATH }}/
+                    /volume1/docker/stack-pet-1-lti/
 
       - name: Herstel bestandseigenaar
         run: |
-          chown -R 1000:10 ${{ vars.STACK_PATH }}/src
-          chown -R 1000:10 ${{ vars.STACK_PATH }}/public
-          chown -R 1000:10 ${{ vars.STACK_PATH }}/scenarios
+          chown -R 1000:10 /volume1/docker/stack-pet-1-lti/src
+          chown -R 1000:10 /volume1/docker/stack-pet-1-lti/public
+          chown -R 1000:10 /volume1/docker/stack-pet-1-lti/scenarios
 
       - name: Herstart app container
-        run: docker -H unix:///var/run/docker.sock restart ${{ vars.APP_CONTAINER }}
+        run: docker restart pet-lti-app
 
       - name: Wacht tot container gezond is
         run: sleep 5
 
       - name: Healthcheck
-        run: curl -f http://${{ vars.NAS_IP }}:3000/health || exit 1
+        run: curl -f http://192.168.10.25:3000/health || exit 1
