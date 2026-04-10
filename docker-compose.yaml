@@ -1,12 +1,11 @@
 version: '3.8'
 
-# STACK 8: PET-LTI in UGOS Ugreen
+# pet-lti-signalflow
 
 networks:
-  intern:
+  backend:
     external: true
-    name: intern
-  pet-lti-intern:
+  pet-lti-signalflow-intern:
     driver: bridge
 
 services:
@@ -32,10 +31,10 @@ services:
       pet-lti-mongo:
         condition: service_healthy
     volumes:
-      - /volume1/docker/stack-8-pet-lti:/app
+      - /volume1/docker/pet-lti-signalflow:/app
     networks:
-      - intern
-      - pet-lti-intern
+      - backend
+      - pet-lti-signalflow-intern
 
   pet-lti-mongo:
     image: mongo:7
@@ -44,7 +43,7 @@ services:
     expose:
       - "27017"
     volumes:
-      - /volume1/docker/stack-8-pet-lti/mongo-data:/data/db
+      - /volume1/docker/pet-lti-signalflow/mongo-data:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
@@ -52,4 +51,4 @@ services:
       retries: 5
       start_period: 20s
     networks:
-      - pet-lti-intern
+      - pet-lti-signalflow-intern
